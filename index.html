@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>飲料數量計算機</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            calcBg: '#000000',
+            calcBtn: '#1a1a1a',
+            calcBtnHover: '#262626',
+            calcBtnActive: '#333333',
+            calcTeal: '#0d7a64',
+            calcTealActive: '#0a5e4d',
+            calcCoral: '#ff6b6b',
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      box-sizing: border-box;
+    }
+    input, textarea {
+      user-select: text;
+    }
+    html, body {
+      background-color: #000000;
+      color: #ffffff;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    /* Hide scrollbar for beverage pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Crisp button press animation */
+    .calc-key {
+      transition: transform 0.08s ease, background-color 0.1s ease;
+    }
+    .calc-key:active {
+      transform: scale(0.92);
+    }
+    /* Smooth blinking cursor */
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .cursor-blink {
+      animation: blink 1.1s step-end infinite;
+    }
+    /* Slide-up modal animation */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="bg-black text-white flex justify-center items-center font-sans">
+
+  <!-- Main Mobile App Container (max-width 480px centered on desktop) -->
+  <div id="app" class="w-full max-w-[480px] h-[100dvh] bg-black flex flex-col justify-between relative overflow-hidden">
+
+    <!-- Top Header / Status Bar -->
+    <header class="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
+      <div class="flex items-center gap-2">
+        <!-- History / Summary Drawer Toggle Button -->
+        <button id="btnOpenSummary" class="p-2.5 rounded-full hover:bg-[#1a1a1a] active:bg-[#2a2a2a] transition-colors" aria-label="紀錄與總覽">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+
+        <!-- Total Cups Summary Badge -->
+        <button id="btnTotalBadge" class="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#262626] px-3 py-1.5 rounded-full border border-neutral-800 transition-colors">
+          <span class="text-xs text-neutral-400">總計</span>
+          <span id="totalCupsText" class="text-sm font-bold text-[#0d9e81]">0</span>
+          <span class="text-xs text-neutral-400">杯</span>
+        </button>
+
+        <!-- Online / Offline Status Pill -->
+        <span id="networkBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/50">
+          <span id="networkDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="networkText">連線中</span>
+        </span>
+
+        <!-- Customer Management Trigger Button (next to online/offline badge) -->
+        <button id="btnOpenCustomer" type="button" class="inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-neutral-200 border border-neutral-700/80 transition-colors" aria-label="客戶管理">
+          <span>🏢</span>
+          <span id="headerCustomerName" class="truncate">客戶</span>
+        </button>
+      </div>
+
+      <!-- Share / Transfer Button -->
+      <button id="btnOpenTransfer" class="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] px-3 py-1.5 rounded-full border border-neutral-800 text-xs font-semibold text-[#ff6b6b] transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        </svg>
+        傳送
+      </button>
+    </header>
+
+    <!-- Beverage Category Quick Selector Pills -->
+    <section class="px-3 py-1.5 shrink-0">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryTabs">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Display Area -->
+    <section class="flex-1 flex flex-col justify-end px-6 pb-4 min-h-[120px] select-none">
+      <!-- Current Selected Beverage Header & Sweetness/Ice Badge -->
+      <div class="flex items-center justify-between mb-1 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btnOpenCurrentCategory" class="text-lg font-semibold text-neutral-200 hover:text-white tracking-wide truncate text-left">
+            紅茶
+          </button>
+          <button id="btnOpenSweetIce" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#1a1a1a] hover:bg-[#262626] text-amber-200 border border-neutral-700/80 transition-colors" aria-label="更改甜度冰塊">
+            <span id="currentSweetIceText">正常 / 少冰</span>
+            <svg class="w-3 h-3 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <span id="setQtyModeBadge" class="hidden shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            改數量模式
+          </span>
+        </div>
+        <div class="text-sm text-neutral-400 shrink-0">
+          目前：<span id="currentDrinkCount" class="text-white font-semibold">0</span> 杯
+        </div>
+      </div>
+
+      <!-- Expression / History Line (kept subtle for '改數量' mode or last committed expression) -->
+      <div id="expressionLine" class="text-right text-neutral-500 text-sm min-h-[20px] truncate font-mono tracking-wide">
+      </div>
+
+      <!-- Main Live Expression Display with Teal Cursor (Samsung Calculator Style) -->
+      <div class="flex items-center justify-end mt-1 overflow-x-auto no-scrollbar">
+        <span id="displayValue" class="text-[54px] leading-none font-normal text-white tracking-tight">0</span>
+        <span class="inline-block w-[2.5px] h-[46px] bg-[#14b8a6] ml-1 rounded-full cursor-blink shrink-0"></span>
+      </div>
+
+      <!-- Real-time Live Preview Result Line -->
+      <div id="livePreviewValue" class="text-right text-neutral-400 text-[26px] leading-tight min-h-[34px] mt-1 font-normal tracking-tight"></div>
+
+      <!-- Subtle Hint Line -->
+      <div id="previewHint" class="text-right text-xs text-neutral-600 mt-1 min-h-[16px]">
+        輸入算式即時預覽，按「=」確認儲存
+      </div>
+    </section>
+
+    <!-- Keypad Area (4x4 circular buttons matching attached screenshot) -->
+    <main class="px-5 pb-7 pt-2 shrink-0">
+      <div class="grid grid-cols-4 gap-3.5 sm:gap-4 place-items-center">
+        <!-- Row 1: 7, 8, 9, 改數量 -->
+        <button data-key="7" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">7</button>
+        <button data-key="8" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">8</button>
+        <button data-key="9" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">9</button>
+        <button id="btnSetQty" data-action="setQty" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[17px] font-medium flex items-center justify-center border border-transparent">改數量</button>
+
+        <!-- Row 2: 4, 5, 6, - -->
+        <button data-key="4" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">4</button>
+        <button data-key="5" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">5</button>
+        <button data-key="6" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">6</button>
+        <button data-action="minus" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[36px] font-normal flex items-center justify-center">−</button>
+
+        <!-- Row 3: 1, 2, 3, + -->
+        <button data-key="1" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">1</button>
+        <button data-key="2" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">2</button>
+        <button data-key="3" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">3</button>
+        <button data-action="plus" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[36px] font-normal flex items-center justify-center">+</button>
+
+        <!-- Row 4: C (coral-red), 0, Backspace x (coral-red), = (teal green) -->
+        <button data-action="clear" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-[#ff6b6b] text-[30px] font-medium flex items-center justify-center" aria-label="清除輸入">C</button>
+        <button data-key="0" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-white text-[32px] font-normal flex items-center justify-center">0</button>
+        <button data-action="backspace" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-[#ff6b6b] flex items-center justify-center" aria-label="退格刪除">
+          <!-- Backspace icon with 'x' matching the provided coral-red icon -->
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 6H9l-6 6 6 6h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"></path>
+            <line x1="17" y1="9" x2="11" y2="15"></line>
+            <line x1="11" y1="9" x2="17" y2="15"></line>
+          </svg>
+        </button>
+        <button data-action="equals" class="calc-key w-[74px] h-[74px] sm:w-[82px] sm:h-[82px] rounded-full bg-[#0d7a64] hover:bg-[#0f8e75] active:bg-[#0a5e4d] text-white text-[38px] font-normal flex items-center justify-center" aria-label="計算等於">=</button>
+      </div>
+    </main>
+
+    <!-- Bottom Home Indicator Bar (subtle mobile aesthetic) -->
+    <div class="w-32 h-1 bg-neutral-700/70 rounded-full mx-auto mb-2 shrink-0"></div>
+
+    <!-- Modal 1: Summary & History Drawer -->
+    <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] max-h-[85dvh] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <!-- Drawer Handle & Header -->
+        <div class="px-5 pt-3 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-white">品項總覽與紀錄</h2>
+            <p class="text-xs text-neutral-400">資料自動儲存於本機（離線可用）</p>
+          </div>
+          <button id="btnCloseSummary" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Tabs: 品項清單 / 計算紀錄 -->
+        <div class="flex px-5 pt-3 gap-2 shrink-0">
+          <button id="tabItemsList" class="flex-1 py-2 text-sm font-semibold rounded-xl bg-[#0d7a64] text-white transition-colors">品項清單</button>
+          <button id="tabHistoryList" class="flex-1 py-2 text-sm font-semibold rounded-xl bg-[#1f1f1f] text-neutral-400 hover:text-white transition-colors">計算紀錄</button>
+        </div>
+
+        <!-- Content Area -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3" id="summaryContent">
+          <!-- Item List View -->
+          <div id="itemsListView" class="space-y-2.5"></div>
+          <!-- History List View -->
+          <div id="historyListView" class="hidden space-y-2"></div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="px-5 py-4 border-t border-neutral-800 bg-[#0d0d0d] flex items-center justify-between gap-3 shrink-0">
+          <button id="btnResetAllCounts" class="flex-1 py-2.5 rounded-xl bg-red-950/50 hover:bg-red-900/60 text-[#ff6b6b] border border-red-900/50 text-sm font-semibold transition-colors">
+            全部歸零
+          </button>
+          <button id="btnSummaryToTransfer" class="flex-1 py-2.5 rounded-xl bg-[#0d7a64] hover:bg-[#0f8e75] text-white text-sm font-semibold transition-colors">
+            傳送到另一隻手機
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Transfer / Sync to Another Phone -->
+    <div id="transferModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] max-h-[88dvh] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-white">傳送 / 同步到另一隻手機</h2>
+            <p class="text-xs text-neutral-400">支援連網分享，或離線複製匯入碼</p>
+          </div>
+          <button id="btnCloseTransfer" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Body -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <!-- Export Summary Preview -->
+          <div class="bg-[#1a1a1a] rounded-2xl p-3.5 border border-neutral-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-neutral-300">目前品項摘要文字</span>
+              <span id="transferTotalBadge" class="text-xs text-[#0d9e81] font-semibold">總計 0 杯</span>
+            </div>
+            <pre id="exportSummaryText" class="text-xs text-neutral-200 whitespace-pre-wrap font-mono leading-relaxed max-h-36 overflow-y-auto"></pre>
+          </div>
+
+          <!-- Action Buttons: Copy & Web Share -->
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnCopySummary" class="py-3 px-3 rounded-2xl bg-[#1f1f1f] hover:bg-[#2a2a2a] border border-neutral-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-4 h-4 text-[#0d9e81]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              一鍵複製文字
+            </button>
+            <button id="btnWebShare" class="py-3 px-3 rounded-2xl bg-[#0d7a64] hover:bg-[#0f8e75] text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+              分享 (LINE/App)
+            </button>
+          </div>
+
+          <!-- Generate Sync Code / Link -->
+          <div class="bg-[#1a1a1a] rounded-2xl p-3.5 border border-neutral-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-neutral-300">匯入碼 / 同步連結（離線可用）</span>
+              <button id="btnGenerateCode" class="text-xs text-[#0d9e81] hover:underline font-medium">產生最新匯入碼</button>
+            </div>
+            <textarea id="syncCodeOutput" readonly rows="2" placeholder="點擊「產生最新匯入碼」即可複製給另一隻手機" class="w-full bg-[#0d0d0d] border border-neutral-800 rounded-xl p-2.5 text-xs text-neutral-300 font-mono focus:outline-none"></textarea>
+            <button id="btnCopySyncCode" class="w-full py-2 rounded-xl bg-[#262626] hover:bg-[#333333] text-neutral-200 text-xs font-semibold transition-colors">
+              複製匯入碼
+            </button>
+          </div>
+
+          <!-- Import from Another Phone -->
+          <div class="bg-[#1a1a1a] rounded-2xl p-3.5 border border-neutral-800 space-y-2.5">
+            <span class="text-xs font-semibold text-neutral-300 block">從另一隻手機匯入</span>
+            <textarea id="importCodeInput" rows="2" placeholder="貼上對方傳來的匯入碼或 JSON..." class="w-full bg-[#0d0d0d] border border-neutral-700 rounded-xl p-2.5 text-xs text-white font-mono focus:outline-none focus:border-[#0d7a64]"></textarea>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="btnImportOverwrite" class="py-2 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition-colors">
+                覆蓋目前數量
+              </button>
+              <button id="btnImportMerge" class="py-2 rounded-xl bg-[#0d7a64]/30 hover:bg-[#0d7a64]/50 text-emerald-300 border border-[#0d7a64]/60 text-xs font-semibold transition-colors">
+                累加合併數量
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 3: Add Custom Beverage Item -->
+    <div id="addDrinkModal" class="hidden fixed inset-0 z-[55] bg-black/75 flex items-center justify-center px-5">
+      <div class="w-full max-w-[360px] bg-[#161616] rounded-3xl border border-neutral-800 p-5 space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">新增飲料品項</h3>
+          <p id="addDrinkCategoryHint" class="text-xs text-neutral-400 mt-0.5">新增至目前類別</p>
+        </div>
+        <input id="newDrinkNameInput" type="text" maxlength="12" placeholder="例如：冬瓜檸檬、多多綠..." class="w-full bg-[#0d0d0d] border border-neutral-700 rounded-xl px-4 py-3 text-white text-base focus:outline-none focus:border-[#0d7a64]" />
+        <div class="flex gap-3">
+          <button id="btnCancelAddDrink" class="flex-1 py-2.5 rounded-xl bg-[#262626] text-neutral-300 text-sm font-semibold">取消</button>
+          <button id="btnConfirmAddDrink" class="flex-1 py-2.5 rounded-xl bg-[#0d7a64] text-white text-sm font-semibold">新增</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 4: Drink Selection Sheet by Category -->
+    <div id="drinkPickerModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] max-h-[82dvh] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 id="drinkPickerTitle" class="text-lg font-bold text-white">選擇飲料</h2>
+            <p class="text-xs text-neutral-400">點選品項後即可開始計算數量</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnAddDrinkInCategory" class="px-3 py-1.5 rounded-full bg-[#1a1a1a] hover:bg-[#262626] border border-neutral-700 text-xs font-medium text-[#0d9e81]">
+              ＋新增品項
+            </button>
+            <button id="btnCloseDrinkPicker" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4">
+          <div id="drinkPickerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <!-- Rendered dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 5: Sweetness & Ice Selector Modal -->
+    <div id="sweetIceModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-white">甜度／冰塊設定</h2>
+            <p id="sweetIceDrinkSubtitle" class="text-xs text-neutral-400">目前品項：紅茶</p>
+          </div>
+          <button id="btnCloseSweetIce" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-5 space-y-5">
+          <!-- 甜度設定 -->
+          <div class="space-y-2.5">
+            <div class="text-sm font-semibold text-neutral-300">甜度設定</div>
+            <div id="sweetnessOptionsGrid" class="grid grid-cols-5 gap-2">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+          <!-- 冰量設定 -->
+          <div class="space-y-2.5">
+            <div class="text-sm font-semibold text-neutral-300">冰量設定</div>
+            <div id="iceOptionsGrid" class="grid grid-cols-4 gap-2">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+          <button id="btnConfirmSweetIce" class="w-full py-3 rounded-2xl bg-[#0d7a64] hover:bg-[#0f8e75] text-white text-sm font-semibold transition-colors">
+            套用設定
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 6: Instant Keyword Search Modal -->
+    <div id="searchModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] max-h-[85dvh] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <div class="px-5 pt-4 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-white">搜尋飲料</h2>
+            <p class="text-xs text-neutral-400">輸入關鍵字即時篩選全品項，點擊直接計算</p>
+          </div>
+          <button id="btnCloseSearch" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300" aria-label="關閉搜尋">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="p-4 space-y-3 flex-1 flex flex-col overflow-hidden">
+          <div class="flex items-center gap-2 shrink-0">
+            <input id="drinkSearchInput" type="search" autocomplete="off" placeholder="輸入關鍵字，例如：綠茶、多多、鮮奶..." class="flex-1 bg-[#0d0d0d] border border-neutral-700 focus:border-[#0d7a64] rounded-xl px-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none transition-colors" />
+          </div>
+          <div id="searchResultMeta" class="text-xs text-neutral-400 shrink-0"></div>
+          <div class="flex-1 overflow-y-auto">
+            <div id="searchResultGrid" class="grid grid-cols-2 gap-2.5">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 7: Customer Management & Favorite Drinks Modal -->
+    <div id="customerModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end justify-center">
+      <div class="w-full max-w-[480px] max-h-[88dvh] bg-[#121212] rounded-t-3xl border-t border-neutral-800 flex flex-col animate-slide-up overflow-hidden">
+        <!-- Header -->
+        <div class="px-5 pt-4 pb-3 border-b border-neutral-800 flex items-center justify-between shrink-0">
+          <div>
+            <h2 class="text-lg font-bold text-white">客戶管理與常點飲料</h2>
+            <p class="text-xs text-neutral-400">自動紀錄該公司經常訂購的品項與甜度冰塊</p>
+          </div>
+          <button id="btnCloseCustomer" type="button" class="p-2 rounded-full bg-[#1f1f1f] hover:bg-[#2a2a2a] text-neutral-300" aria-label="關閉客戶管理">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Scrollable Body -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          <!-- Selected Customer & Top Frequent Drinks -->
+          <div id="selectedCustomerPanel" class="hidden bg-[#1a1a1a] rounded-2xl p-3.5 border border-[#0d7a64]/60 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-[#0d7a64]/30 text-[#0d9e81] font-semibold">目前客戶</span>
+                  <span id="activeCustomerCompany" class="text-sm font-bold text-white truncate"></span>
+                </div>
+                <div id="activeCustomerPhone" class="text-xs text-neutral-400 mt-1 font-mono"></div>
+              </div>
+              <button id="btnDeselectCustomer" type="button" class="shrink-0 px-2.5 py-1 rounded-full bg-[#262626] hover:bg-[#333333] text-neutral-300 text-xs font-medium transition-colors">
+                不指定客戶
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-amber-200/90">常點飲料（點選可直接切換或 +1）</div>
+              <div id="activeCustomerFavorites" class="space-y-2">
+                <!-- Rendered dynamically by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Add New Customer Form -->
+          <div class="bg-[#1a1a1a] rounded-2xl p-3.5 border border-neutral-800 space-y-2.5">
+            <div class="text-xs font-semibold text-neutral-300">新增客戶資料</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="inputCustomerCompany" type="text" maxlength="24" placeholder="公司名稱（例：大寮科技）" class="w-full bg-[#0d0d0d] border border-neutral-700 focus:border-[#0d7a64] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none transition-colors" />
+              <input id="inputCustomerPhone" type="tel" maxlength="20" placeholder="聯絡電話（例：07-7816035）" class="w-full bg-[#0d0d0d] border border-neutral-700 focus:border-[#0d7a64] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none font-mono transition-colors" />
+            </div>
+            <button id="btnAddCustomer" type="button" class="w-full py-2.5 rounded-xl bg-[#0d7a64] hover:bg-[#0f8e75] text-white text-sm font-semibold transition-colors">
+              新增並選取此客戶
+            </button>
+          </div>
+
+          <!-- Search & Saved Customers List -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-neutral-300">已儲存客戶</span>
+              <button id="btnClearCustomerSelectionTop" type="button" class="text-xs text-neutral-400 hover:text-white underline-offset-2 hover:underline">
+                不指定客戶
+              </button>
+            </div>
+            <input id="inputSearchCustomer" type="search" autocomplete="off" placeholder="搜尋公司名稱或電話..." class="w-full bg-[#0d0d0d] border border-neutral-700 focus:border-[#0d7a64] rounded-xl px-3.5 py-2 text-sm text-white placeholder-neutral-500 focus:outline-none transition-colors" />
+            <div id="savedCustomersList" class="space-y-2">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirmation Dialog (replaces confirm() for iframe safety) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center px-6">
+      <div class="w-full max-w-[340px] bg-[#1a1a1a] rounded-3xl border border-neutral-800 p-5 space-y-4">
+        <h3 id="confirmTitle" class="text-base font-bold text-white">確認操作</h3>
+        <p id="confirmMessage" class="text-sm text-neutral-300">確定要執行此操作嗎？</p>
+        <div class="flex gap-3">
+          <button id="btnConfirmCancel" class="flex-1 py-2.5 rounded-xl bg-[#262626] text-neutral-300 text-sm font-semibold">取消</button>
+          <button id="btnConfirmOk" class="flex-1 py-2.5 rounded-xl bg-[#ff6b6b] text-white text-sm font-semibold">確定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] bg-[#222222] text-white text-xs font-medium px-4 py-2.5 rounded-full border border-neutral-700 shadow-lg whitespace-nowrap">
+    </div>
+  </div>
+
+  <script>
+    // Storage Keys
+    const STORAGE_KEY_DATA = 'beverage_calc_data_v3';
+    const STORAGE_KEY_HISTORY = 'beverage_calc_history_v3';
+
+    // Sweetness & Ice Options
+    const SWEETNESS_OPTIONS = ['正常', '少糖', '半糖', '微糖', '無糖'];
+    const ICE_COLD_OPTIONS = ['多冰', '少冰', '微冰', '去冰'];
+    const ICE_WARM_OPTIONS = ['常溫', '溫', '熱'];
+    const ICE_OPTIONS = [...ICE_COLD_OPTIONS, ...ICE_WARM_OPTIONS];
+
+    // Default Beverage Categories & Drinks (冰心茶王完整菜單，已排除指定 4 項)
+    const DEFAULT_CATEGORIES = [
+      {
+        id: 'tea_zone',
+        name: '茶飲區',
+        drinks: [
+          '冰心綠茶', '文山青茶', '招牌烏龍', '特調紅茶', '復刻紅茶',
+          '麥茶', '洛神花茶', '蜜香烏龍', '龍眼蜜茶',
+          '蜂蜜綠', '蜂蜜青', '蜂蜜烏', '蜂蜜紅'
+        ]
+      },
+      {
+        id: 'winter_melon',
+        name: '冬瓜系列',
+        drinks: [
+          '冬瓜茶', '冬瓜青', '冬瓜洛神', '冬瓜珍珠',
+          '冬瓜冰淇淋', '冬瓜仙草凍', '冬瓜檸檬'
+        ]
+      },
+      {
+        id: 'special_milk_tea',
+        name: '特調奶香',
+        drinks: [
+          '奶茶(綠)', '奶茶(青)', '奶茶(烏)', '奶茶(紅)',
+          '胚芽奶茶', '綠抹奶茶', '杏仁奶茶', '巧克力可可',
+          '咖啡奶茶', '蜂蜜奶茶', '桂圓奶茶', '阿華田',
+          '焦糖奶茶', '漂浮阿華田'
+        ]
+      },
+      {
+        id: 'topping_zone',
+        name: '加口感區',
+        drinks: [
+          '梅子綠', '梅子青',
+          '波霸綠', '波霸青', '波霸烏', '波霸紅',
+          '椰果綠', '椰果青', '椰果烏', '椰果紅',
+          '寒天綠', '寒天青', '寒天烏', '寒天紅',
+          '脆梅冰綠', '冰淇淋紅茶', '仙草凍奶茶', '波霸奶茶',
+          '寒天奶茶', '雙Q奶茶', '椰果奶茶', '蒟蒻奶茶', '布丁奶茶'
+        ]
+      },
+      {
+        id: 'grass_jelly',
+        name: '仙草系列',
+        drinks: [
+          '仙草甘茶', '仙草蜜茶', '仙草凍茶',
+          '仙草凍蜜茶', '仙草拿鐵(特濃)', '仙草凍拿鐵'
+        ]
+      },
+      {
+        id: 'fresh_milk',
+        name: '鮮奶系列',
+        drinks: [
+          '冬瓜鮮奶(特濃)', '鮮奶茶(特濃)', '焦糖鮮奶茶', '波霸鮮奶茶',
+          '寒天鮮奶茶', '椰果鮮奶茶', '雙Q鮮奶茶', '布丁鮮奶茶',
+          '阿華田拿鐵', '仙草凍鮮奶茶'
+        ]
+      },
+      {
+        id: 'yakult_zone',
+        name: '多多區',
+        drinks: [
+          '綠茶多酚', '檸檬多酚', '鮮奶多酚', '多多綠茶',
+          '多多奶茶', '百香多多', '葡萄柚多多', '檸檬多多',
+          '鮮桔多多', '鮮橙多多'
+        ]
+      },
+      {
+        id: 'fresh_juice',
+        name: '特調原汁系列',
+        drinks: [
+          '百香果汁', '百香果綠茶', '百香檸檬綠茶', '檸檬汁',
+          '檸檬梅子', '檸檬蜂蜜', '檸檬綠', '檸檬青', '檸檬紅',
+          '葡萄柚汁', '葡萄柚綠', '金桔檸檬', '鮮桔茶',
+          '鮮橙綠茶', '薑母茶', '桂圓茶'
+        ]
+      }
+    ];
+
+    // App State
+    let state = {
+      categories: [],        // Array of { id, name, drinks: string[] }
+      entries: [],           // Array of { key, categoryId, name, sweetness, ice, count }
+      pendingCart: [],       // Array of { categoryId, drinkName, sweetness, ice, qty }
+      customers: [],         // Array of { id, company, phone, favorites: { [key]: { key, categoryId, name, sweetness, ice, totalCups, orderCount } } }
+      selectedCustomerId: null,
+      selectedCategoryId: 'tea_zone',
+      selectedDrinkName: '冰心綠茶',
+      selectedSweetness: '正常',
+      selectedIce: '少冰',
+      draftSweetness: '正常',
+      draftIce: '少冰',
+      pickerCategoryId: 'tea_zone',
+      history: [],
+      inputStr: '0',         // Full live expression string or single number (e.g., '7+4', '5−3', '0')
+      leftOperand: null,     // Preserved left-hand operand for quick checks
+      hasTypedInput: false,  // True when the user has actively typed a number
+      pendingOp: null,       // '+' | '-' | 'set' | null
+      expressionStr: '',     // Subtle top note (e.g., '改數量' prompt)
+      isSetQtyMode: false,   // Active when user taps '改數量'
+      justCalculated: false  // Reset input on next digit after '='
+    };
+
+    // DOM Elements
+    const elCategoryTabs = document.getElementById('categoryTabs');
+    const elTotalCupsText = document.getElementById('totalCupsText');
+    const elCurrentDrinkName = document.getElementById('btnOpenCurrentCategory');
+    const elCurrentSweetIceText = document.getElementById('currentSweetIceText');
+    const elCurrentDrinkCount = document.getElementById('currentDrinkCount');
+    const elExpressionLine = document.getElementById('expressionLine');
+    const elDisplayValue = document.getElementById('displayValue');
+    const elLivePreviewValue = document.getElementById('livePreviewValue');
+    const elPreviewHint = document.getElementById('previewHint');
+    const elSetQtyModeBadge = document.getElementById('setQtyModeBadge');
+    const elBtnSetQty = document.getElementById('btnSetQty');
+    const elNetworkBadge = document.getElementById('networkBadge');
+    const elNetworkDot = document.getElementById('networkDot');
+    const elNetworkText = document.getElementById('networkText');
+    const elHeaderCustomerName = document.getElementById('headerCustomerName');
+    const elBtnOpenCustomer = document.getElementById('btnOpenCustomer');
+    const elToast = document.getElementById('toast');
+
+    // Modals
+    const summaryModal = document.getElementById('summaryModal');
+    const transferModal = document.getElementById('transferModal');
+    const addDrinkModal = document.getElementById('addDrinkModal');
+    const drinkPickerModal = document.getElementById('drinkPickerModal');
+    const sweetIceModal = document.getElementById('sweetIceModal');
+    const searchModal = document.getElementById('searchModal');
+    const customerModal = document.getElementById('customerModal');
+    const confirmModal = document.getElementById('confirmModal');
+
+    let toastTimer = null;
+    let confirmCallback = null;
+
+    // Show non-blocking toast message
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elToast.classList.add('hidden');
+      }, 2200);
+    }
+
+    // Custom Confirmation Dialog
+    function askConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+
+    // Copy helper safe for iframes
+    function copyToClipboard(text, successMsg) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || '已複製到剪貼簿');
+      } catch (e) {
+        showToast('複製失敗，請手動選取複製');
+      }
+      document.body.removeChild(temp);
+    }
+
+    // Load data from localStorage
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_DATA);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+            state.categories = parsed.categories;
+          } else {
+            state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          }
+          if (parsed && Array.isArray(parsed.entries)) {
+            state.entries = parsed.entries;
+          } else {
+            state.entries = [];
+          }
+          if (parsed && Array.isArray(parsed.customers)) {
+            state.customers = parsed.customers;
+          } else {
+            state.customers = [];
+          }
+          if (parsed.selectedCustomerId) state.selectedCustomerId = parsed.selectedCustomerId;
+          if (parsed.selectedCategoryId) state.selectedCategoryId = parsed.selectedCategoryId;
+          if (parsed.selectedDrinkName) state.selectedDrinkName = parsed.selectedDrinkName;
+          if (parsed.selectedSweetness) state.selectedSweetness = parsed.selectedSweetness;
+          if (parsed.selectedIce) state.selectedIce = parsed.selectedIce;
+        } else {
+          state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+          state.entries = [];
+          state.customers = [];
+          state.selectedCustomerId = null;
+        }
+        const savedHist = localStorage.getItem(STORAGE_KEY_HISTORY);
+        state.history = savedHist ? JSON.parse(savedHist) : [];
+      } catch (e) {
+        state.categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+        state.entries = [];
+        state.customers = [];
+        state.selectedCustomerId = null;
+        state.history = [];
+      }
+
+      if (state.selectedCustomerId && !state.customers.some(c => c.id === state.selectedCustomerId)) {
+        state.selectedCustomerId = null;
+      }
+      if (!state.categories.some(c => c.id === state.selectedCategoryId)) {
+        state.selectedCategoryId = state.categories[0].id;
+      }
+      state.pickerCategoryId = state.selectedCategoryId;
+
+      // Check URL hash for incoming sync data (e.g. #sync=...)
+      checkUrlHashImport();
+    }
+
+    // Save data to localStorage
+    function saveData() {
+      try {
+        const payload = {
+          categories: state.categories,
+          entries: state.entries,
+          customers: state.customers,
+          selectedCustomerId: state.selectedCustomerId,
+          selectedCategoryId: state.selectedCategoryId,
+          selectedDrinkName: state.selectedDrinkName,
+          selectedSweetness: state.selectedSweetness,
+          selectedIce: state.selectedIce
+        };
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(payload));
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(state.history.slice(0, 50)));
+      } catch (e) {
+        console.warn('localStorage save failed', e);
+      }
+    }
+
+    // Check URL Hash for shared sync payload
+    function checkUrlHashImport() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith('#sync=')) {
+        const encoded = hash.slice(6);
+        try {
+          const payload = decodeSyncPayload(encoded);
+          if (payload && Array.isArray(payload.entries || payload.items)) {
+            askConfirm('偵測到同步資料', '是否要將網址中的飲料數量覆蓋到目前裝置？', () => {
+              applyImportedPayload(payload, 'overwrite');
+              window.history.replaceState(null, '', window.location.pathname);
+            });
+          }
+        } catch (e) {
+          console.warn('Invalid sync hash', e);
+        }
+      }
+    }
+
+    // Key & Entry Helpers
+    function makeEntryKey(name, sweetness, ice) {
+      return `${name}|${sweetness}|${ice}`;
+    }
+
+    function getCategoryById(catId) {
+      return state.categories.find(c => c.id === catId) || state.categories[0];
+    }
+
+    function getCategoryTotalCups(catId) {
+      return state.entries
+        .filter(e => e.categoryId === catId)
+        .reduce((sum, e) => sum + (Number(e.count) || 0), 0);
+    }
+
+    function getDrinkTotalCups(name) {
+      return state.entries
+        .filter(e => e.name === name)
+        .reduce((sum, e) => sum + (Number(e.count) || 0), 0);
+    }
+
+    function getOrCreateCurrentEntry() {
+      const key = makeEntryKey(state.selectedDrinkName, state.selectedSweetness, state.selectedIce);
+      let entry = state.entries.find(e => e.key === key);
+      if (!entry) {
+        entry = {
+          key,
+          categoryId: state.selectedCategoryId,
+          name: state.selectedDrinkName,
+          sweetness: state.selectedSweetness,
+          ice: state.selectedIce,
+          count: 0
+        };
+      }
+      return entry;
+    }
+
+    function setEntryCount(entry, newCount) {
+      const idx = state.entries.findIndex(e => e.key === entry.key);
+      if (newCount <= 0) {
+        if (idx !== -1) state.entries.splice(idx, 1);
+      } else if (idx !== -1) {
+        state.entries[idx].count = newCount;
+      } else {
+        entry.count = newCount;
+        state.entries.push(entry);
+      }
+    }
+
+    function getSelectedItem() {
+      return getOrCreateCurrentEntry();
+    }
+
+    function getTotalCups() {
+      return state.entries.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
+    }
+
+    function addHistoryEntry(itemName, actionText, oldCount, newCount) {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 5);
+      state.history.unshift({
+        time: timeStr,
+        name: itemName,
+        action: actionText,
+        result: `${oldCount} → ${newCount} 杯`
+      });
+      if (state.history.length > 50) state.history.pop();
+    }
+
+    // Render Category Tabs
+    function renderTabs() {
+      elCategoryTabs.innerHTML = '';
+
+      // Place '🔍 搜尋' dark pill button right in front of 茶飲區
+      const searchBtn = document.createElement('button');
+      searchBtn.id = 'btnOpenSearch';
+      searchBtn.type = 'button';
+      searchBtn.className = 'shrink-0 px-3.5 py-2 rounded-full text-sm font-medium flex items-center gap-1.5 border transition-colors bg-[#1a1a1a] text-neutral-200 border-neutral-700 hover:bg-[#262626] active:bg-[#333333]';
+      searchBtn.setAttribute('aria-label', '搜尋飲料');
+      searchBtn.innerHTML = '<span>🔍</span><span>搜尋</span>';
+      searchBtn.addEventListener('click', openSearchModal);
+      elCategoryTabs.appendChild(searchBtn);
+
+      state.categories.forEach(cat => {
+        const isSelected = cat.id === state.selectedCategoryId;
+        const catTotal = getCategoryTotalCups(cat.id);
+        const btn = document.createElement('button');
+        btn.className = `shrink-0 px-3.5 py-2 rounded-full text-sm font-medium flex items-center gap-1.5 border transition-colors ${
+          isSelected
+            ? 'bg-[#0d7a64] text-white border-[#0f9177]'
+            : 'bg-[#1a1a1a] text-neutral-300 border-neutral-800 hover:bg-[#262626]'
+        }`;
+        btn.innerHTML = `<span>${escapeHtml(cat.name)}</span><span class="text-xs px-1.5 py-0.5 rounded-full ${
+          isSelected ? 'bg-black/25 text-white' : 'bg-[#2a2a2a] text-neutral-300'
+        }">${catTotal}</span>`;
+        btn.addEventListener('click', () => {
+          openDrinkPicker(cat.id);
+        });
+        elCategoryTabs.appendChild(btn);
+      });
+    }
+
+    // Highlight matched keyword safely (HTML-escaped)
+    function highlightMatch(text, keyword) {
+      const safeText = escapeHtml(text);
+      if (!keyword) return safeText;
+      const safeKeyword = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${safeKeyword})`, 'gi');
+      return safeText.replace(regex, '<mark class="bg-amber-300/25 text-amber-200 rounded px-0.5">$1</mark>');
+    }
+
+    // Instant Keyword Search Modal Logic
+    function renderSearchResults(rawKeyword = '') {
+      const keyword = rawKeyword.trim();
+      const q = keyword.toLowerCase();
+      const grid = document.getElementById('searchResultGrid');
+      const meta = document.getElementById('searchResultMeta');
+
+      // Flatten all drinks across all 8 '冰心茶王' categories
+      const allDrinks = [];
+      state.categories.forEach(cat => {
+        cat.drinks.forEach(drinkName => {
+          allDrinks.push({
+            categoryId: cat.id,
+            categoryName: cat.name,
+            drinkName
+          });
+        });
+      });
+
+      const matches = q
+        ? allDrinks.filter(item =>
+            item.drinkName.toLowerCase().includes(q) ||
+            item.categoryName.toLowerCase().includes(q)
+          )
+        : allDrinks;
+
+      meta.textContent = q
+        ? `找到 ${matches.length} 項符合「${keyword}」的飲料`
+        : `全部品項（共 ${allDrinks.length} 項）`;
+
+      grid.innerHTML = '';
+      if (matches.length === 0) {
+        grid.innerHTML = '<div class="col-span-2 text-center text-neutral-500 text-sm py-10">找不到符合的飲料，請換個關鍵字試試</div>';
+        return;
+      }
+
+      matches.forEach(item => {
+        const drinkTotal = getDrinkTotalCups(item.drinkName);
+        const isCurrent = item.drinkName === state.selectedDrinkName;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `flex flex-col items-start justify-between p-3.5 rounded-2xl border text-left transition-colors min-h-[76px] ${
+          isCurrent
+            ? 'bg-[#0d7a64]/25 border-[#0d9e81] text-white'
+            : 'bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] border-neutral-800 text-neutral-100'
+        }`;
+        card.innerHTML = `
+          <div class="w-full">
+            <div class="text-sm font-semibold leading-tight break-words">${highlightMatch(item.drinkName, keyword)}</div>
+            <div class="text-[11px] text-neutral-400 mt-1">${highlightMatch(item.categoryName, keyword)}</div>
+          </div>
+          <div class="w-full flex items-center justify-end mt-2">
+            <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+              drinkTotal > 0 ? 'bg-[#0d7a64] text-white' : 'bg-[#2a2a2a] text-neutral-400'
+            }">${drinkTotal} 杯</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          if (item.drinkName !== state.selectedDrinkName) {
+            commitPendingBeforeSwitch();
+          }
+          state.selectedCategoryId = item.categoryId;
+          state.selectedDrinkName = item.drinkName;
+          resetInputState();
+          saveData();
+          renderUI();
+          searchModal.classList.add('hidden');
+          showToast(`已切換至：${item.drinkName}`);
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function openSearchModal() {
+      const input = document.getElementById('drinkSearchInput');
+      input.value = '';
+      renderSearchResults('');
+      searchModal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 60);
+    }
+
+    // Drink Picker Modal
+    function openDrinkPicker(catId) {
+      state.pickerCategoryId = catId;
+      const cat = getCategoryById(catId);
+      document.getElementById('drinkPickerTitle').textContent = cat.name;
+      const grid = document.getElementById('drinkPickerGrid');
+      grid.innerHTML = '';
+
+      cat.drinks.forEach(drinkName => {
+        const drinkTotal = getDrinkTotalCups(drinkName);
+        const isCurrent = drinkName === state.selectedDrinkName;
+        const card = document.createElement('button');
+        card.className = `relative flex flex-col items-center justify-center p-3 rounded-2xl border text-center transition-colors min-h-[64px] ${
+          isCurrent
+            ? 'bg-[#0d7a64]/25 border-[#0d9e81] text-white'
+            : 'bg-[#1a1a1a] hover:bg-[#262626] border-neutral-800 text-neutral-100'
+        }`;
+        card.innerHTML = `
+          <span class="text-sm font-medium leading-tight">${escapeHtml(drinkName)}</span>
+          ${drinkTotal > 0 ? `<span class="mt-1 text-[11px] px-2 py-0.5 rounded-full bg-[#0d7a64] text-white font-semibold">${drinkTotal} 杯</span>` : ''}
+        `;
+        card.addEventListener('click', () => {
+          if (drinkName !== state.selectedDrinkName) {
+            commitPendingBeforeSwitch();
+          }
+          state.selectedCategoryId = cat.id;
+          state.selectedDrinkName = drinkName;
+          resetInputState();
+          saveData();
+          renderUI();
+          drinkPickerModal.classList.add('hidden');
+        });
+        grid.appendChild(card);
+      });
+
+      drinkPickerModal.classList.remove('hidden');
+    }
+
+    // Sweetness & Ice Modal
+    function renderSweetIceOptions() {
+      const sweetGrid = document.getElementById('sweetnessOptionsGrid');
+      const iceGrid = document.getElementById('iceOptionsGrid');
+      document.getElementById('sweetIceDrinkSubtitle').textContent = `目前品項：${state.selectedDrinkName}`;
+
+      sweetGrid.innerHTML = '';
+      SWEETNESS_OPTIONS.forEach(sw => {
+        const active = sw === state.draftSweetness;
+        const btn = document.createElement('button');
+        btn.className = `py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+          active
+            ? 'bg-amber-300 text-black border-amber-200'
+            : 'bg-[#1a1a1a] text-neutral-300 border-neutral-800 hover:bg-[#262626]'
+        }`;
+        btn.textContent = sw;
+        btn.addEventListener('click', () => {
+          state.draftSweetness = sw;
+          renderSweetIceOptions();
+        });
+        sweetGrid.appendChild(btn);
+      });
+
+      iceGrid.innerHTML = '';
+      ICE_OPTIONS.forEach(ice => {
+        const active = ice === state.draftIce;
+        const isWarm = ICE_WARM_OPTIONS.includes(ice);
+        const btn = document.createElement('button');
+        let activeClass = 'bg-sky-200 text-slate-900 border-sky-100';
+        if (isWarm) activeClass = 'bg-[#ff6b6b] text-white border-[#ff8585]';
+        btn.className = `py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+          active
+            ? activeClass
+            : 'bg-[#1a1a1a] text-neutral-300 border-neutral-800 hover:bg-[#262626]'
+        }`;
+        btn.textContent = ice;
+        btn.addEventListener('click', () => {
+          state.draftIce = ice;
+          renderSweetIceOptions();
+        });
+        iceGrid.appendChild(btn);
+      });
+    }
+
+    function openSweetIceModal() {
+      state.draftSweetness = state.selectedSweetness;
+      state.draftIce = state.selectedIce;
+      renderSweetIceOptions();
+      sweetIceModal.classList.remove('hidden');
+    }
+
+    // Commit current typed input into pendingCart before switching drink/sweetness/ice
+    function commitPendingBeforeSwitch() {
+      if (state.isSetQtyMode || state.justCalculated) return;
+      const qty = evaluateExpression(state.inputStr);
+      if (state.hasTypedInput && qty !== null && qty > 0) {
+        state.pendingCart.push({
+          categoryId: state.selectedCategoryId,
+          drinkName: state.selectedDrinkName,
+          sweetness: state.selectedSweetness,
+          ice: state.selectedIce,
+          qty: qty
+        });
+        state.inputStr = '0';
+        state.leftOperand = null;
+        state.hasTypedInput = false;
+        state.pendingOp = null;
+        state.expressionStr = '';
+      }
+    }
+
+    function formatPendingItemLabel(item) {
+      return `${item.qty}杯${item.sweetness}${item.ice}${item.drinkName}`;
+    }
+
+    function formatEntryLabel(entry) {
+      return `${entry.count}杯${entry.sweetness}${entry.ice}${entry.name}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // Reset current input state
+    function resetInputState() {
+      state.inputStr = '0';
+      state.leftOperand = null;
+      state.hasTypedInput = false;
+      state.pendingOp = null;
+      state.expressionStr = '';
+      state.isSetQtyMode = false;
+      state.justCalculated = false;
+    }
+
+    // Main UI Render
+    function renderUI() {
+      const current = getSelectedItem();
+      const total = getTotalCups();
+      const activeCustomer = getSelectedCustomer();
+
+      elTotalCupsText.textContent = total;
+      if (activeCustomer) {
+        elHeaderCustomerName.textContent = activeCustomer.company;
+        elBtnOpenCustomer.className = 'inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0d7a64]/30 hover:bg-[#0d7a64]/45 text-emerald-200 border border-[#0d9e81]/60 transition-colors';
+      } else {
+        elHeaderCustomerName.textContent = '客戶';
+        elBtnOpenCustomer.className = 'inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-neutral-200 border border-neutral-700/80 transition-colors';
+      }
+      elCurrentDrinkName.textContent = current.name;
+      elCurrentSweetIceText.textContent = `${state.selectedSweetness} / ${state.selectedIce}`;
+      elCurrentDrinkCount.textContent = current.count;
+
+      // Render main expression with teal operators (+ / −) like Samsung Calculator
+      const formattedDisplay = escapeHtml(state.inputStr)
+        .replace(/\+/g, '<span class="text-[#14b8a6]">+</span>')
+        .replace(/−/g, '<span class="text-[#14b8a6]">−</span>');
+      elDisplayValue.innerHTML = formattedDisplay;
+
+      // Show pendingCart queue above main input if active
+      if (state.pendingCart.length > 0) {
+        const pendingText = state.pendingCart.map(formatPendingItemLabel).join(' + ') + ' + ';
+        elExpressionLine.textContent = pendingText;
+      } else {
+        elExpressionLine.textContent = state.expressionStr;
+      }
+
+      // Compute real-time live preview for expressions or pendingCart
+      let previewText = '';
+      if (state.pendingCart.length > 0 && !state.isSetQtyMode) {
+        const cartTotal = state.pendingCart.reduce((sum, i) => sum + i.qty, 0);
+        const currVal = state.hasTypedInput ? (evaluateExpression(state.inputStr) || 0) : 0;
+        if (currVal > 0 || /[+−]/.test(state.inputStr)) {
+          previewText = `共 ${cartTotal + currVal} 杯`;
+        } else {
+          previewText = `待結算 ${cartTotal} 杯`;
+        }
+      } else if (!state.isSetQtyMode && /[+−]/.test(state.inputStr)) {
+        const evaluated = evaluateExpression(state.inputStr);
+        if (evaluated !== null) {
+          previewText = String(evaluated);
+        }
+      }
+      elLivePreviewValue.textContent = previewText;
+
+      // Update Set Quantity mode visuals
+      if (state.isSetQtyMode) {
+        elSetQtyModeBadge.classList.remove('hidden');
+        elBtnSetQty.classList.add('border-amber-400', 'text-amber-300');
+        elPreviewHint.textContent = `輸入新數量後按「=」將直接把 ${current.name} 設為該數字`;
+      } else {
+        elSetQtyModeBadge.classList.add('hidden');
+        elBtnSetQty.classList.remove('border-amber-400', 'text-amber-300');
+        elPreviewHint.textContent = '輸入算式 (如 7+4、5−3) 即時預覽，按「=」儲存';
+      }
+
+      renderTabs();
+    }
+
+    // Safely evaluate a simple + / − expression string left-to-right (clamped to min 0)
+    function evaluateExpression(expr) {
+      if (!expr) return null;
+      // Strip trailing operator for live preview when user hasn't finished typing right operand
+      const clean = expr.replace(/[+−]+$/, '');
+      if (!clean) return null;
+      const tokens = clean.match(/\d+|[+−]/g);
+      if (!tokens || tokens.length === 0) return null;
+      let total = Number(tokens[0]);
+      if (isNaN(total)) return null;
+      for (let i = 1; i < tokens.length; i += 2) {
+        const op = tokens[i];
+        const val = Number(tokens[i + 1]);
+        if (isNaN(val)) break;
+        if (op === '+') total += val;
+        else if (op === '−') total -= val;
+      }
+      return Math.max(0, total);
+    }
+
+    // Keypad Actions
+    function handleDigit(digit) {
+      if (state.justCalculated) {
+        state.inputStr = digit;
+        state.justCalculated = false;
+        state.hasTypedInput = true;
+        state.leftOperand = null;
+        state.pendingOp = null;
+        state.expressionStr = '';
+      } else if (state.inputStr === '0') {
+        state.inputStr = digit;
+        state.hasTypedInput = true;
+      } else if (/[+−]0$/.test(state.inputStr)) {
+        // Avoid leading zero after an operator (e.g., 7+04 -> 7+4)
+        state.inputStr = state.inputStr.slice(0, -1) + digit;
+        state.hasTypedInput = true;
+      } else if (state.inputStr.length < 24) {
+        state.inputStr += digit;
+        state.hasTypedInput = true;
+      }
+      renderUI();
+    }
+
+    function handleBackspace() {
+      if (state.justCalculated) {
+        state.inputStr = '0';
+        state.justCalculated = false;
+        state.hasTypedInput = false;
+        state.expressionStr = '';
+      } else if (state.inputStr.length > 1) {
+        state.inputStr = state.inputStr.slice(0, -1);
+      } else {
+        state.inputStr = '0';
+        state.hasTypedInput = false;
+      }
+      // Update pendingOp flag based on remaining expression
+      state.pendingOp = state.isSetQtyMode
+        ? 'set'
+        : (/[+−]/.test(state.inputStr) ? 'expr' : null);
+      renderUI();
+    }
+
+    function handleClear() {
+      state.pendingCart = [];
+      resetInputState();
+      renderUI();
+    }
+
+    function handleToggleSetQty() {
+      const current = getSelectedItem();
+      if (state.isSetQtyMode) {
+        // Cancel mode
+        state.isSetQtyMode = false;
+        state.pendingOp = null;
+        state.leftOperand = null;
+        state.expressionStr = '';
+      } else {
+        state.isSetQtyMode = true;
+        state.pendingOp = 'set';
+        state.leftOperand = null;
+        state.hasTypedInput = false;
+        state.expressionStr = `${current.name} 目前 ${current.count} → 改為`;
+        state.inputStr = '0';
+        state.justCalculated = false;
+      }
+      renderUI();
+    }
+
+    function handleOperator(op) {
+      const current = getSelectedItem();
+      const opSymbol = op === '+' ? '+' : '−';
+
+      if (state.isSetQtyMode) {
+        state.isSetQtyMode = false;
+        state.expressionStr = '';
+      }
+
+      if (state.justCalculated) {
+        // After pressing '=', pull in current cup count as left operand
+        state.inputStr = `${current.count}${opSymbol}`;
+        state.justCalculated = false;
+        state.hasTypedInput = true;
+        state.expressionStr = '';
+      } else if (!state.hasTypedInput && state.inputStr === '0') {
+        // Idle state without typing a number first -> pull in selected beverage's current count
+        state.inputStr = `${current.count}${opSymbol}`;
+        state.hasTypedInput = true;
+      } else if (/[+−]$/.test(state.inputStr)) {
+        // Replace trailing operator if user changes mind (+ <-> −)
+        state.inputStr = state.inputStr.slice(0, -1) + opSymbol;
+      } else {
+        // Preserve typed left operand / expression (e.g., '7' -> '7+', '5' -> '5−')
+        state.inputStr += opSymbol;
+        state.hasTypedInput = true;
+      }
+
+      state.pendingOp = op;
+      renderUI();
+    }
+
+    function applyCalculation() {
+      const current = getSelectedItem();
+
+      // Handle Set Quantity mode ('改數量') explicitly
+      if (state.isSetQtyMode || state.pendingOp === 'set') {
+        const oldCount = current.count;
+        const num = Number(state.inputStr) || 0;
+        const newCount = Math.max(0, num);
+        const actionLabel = `改數量為 ${newCount}`;
+        setEntryCount(current, newCount);
+        addHistoryEntry(`${current.name} (${current.sweetness}/${current.ice})`, actionLabel, oldCount, newCount);
+        saveData();
+        showToast(`${current.name} (${current.sweetness}/${current.ice}) 已改為 ${newCount} 杯`);
+        state.expressionStr = `${current.name} (${current.sweetness}/${current.ice}) ${oldCount} → ${newCount}`;
+        state.isSetQtyMode = false;
+        state.pendingOp = null;
+        state.leftOperand = null;
+        state.hasTypedInput = false;
+        state.inputStr = String(newCount);
+        state.justCalculated = true;
+        renderUI();
+        return;
+      }
+
+      // Build the current batch from pendingCart + current typed input (if any)
+      const batchItems = [...state.pendingCart];
+      if (state.hasTypedInput) {
+        const currVal = evaluateExpression(state.inputStr);
+        if (currVal !== null && currVal > 0) {
+          batchItems.push({
+            categoryId: state.selectedCategoryId,
+            drinkName: state.selectedDrinkName,
+            sweetness: state.selectedSweetness,
+            ice: state.selectedIce,
+            qty: currVal
+          });
+        }
+      }
+
+      if (batchItems.length === 0) return;
+
+      const prevTotal = getTotalCups();
+      let addedTotal = 0;
+      const batchParts = [];
+      const uniqueDrinks = new Set();
+
+      // Cumulatively add every item in the batch into persistent state.entries
+      batchItems.forEach(item => {
+        const key = makeEntryKey(item.drinkName, item.sweetness, item.ice);
+        let entry = state.entries.find(e => e.key === key);
+        if (!entry) {
+          entry = {
+            key,
+            categoryId: item.categoryId,
+            name: item.drinkName,
+            sweetness: item.sweetness,
+            ice: item.ice,
+            count: 0
+          };
+        }
+        setEntryCount(entry, entry.count + item.qty);
+        recordCustomerFavorite(item);
+        addedTotal += item.qty;
+        uniqueDrinks.add(item.drinkName);
+        batchParts.push(formatPendingItemLabel(item));
+      });
+
+      const newTotal = getTotalCups();
+      const drinkSuffix = uniqueDrinks.size === 1 ? Array.from(uniqueDrinks)[0] : '';
+      const batchSummary = `${batchParts.join(' + ')}（共${addedTotal}杯${drinkSuffix}）`;
+
+      // Build cumulative summary across all saved drinks
+      const allActive = state.entries.filter(e => e.count > 0);
+      const cumulativeParts = allActive.map(formatEntryLabel);
+      const cumulativeSummary = `共 ${cumulativeParts.join(' + ')}`;
+
+      addHistoryEntry(batchItems.length > 1 ? '多品項累加' : `${batchItems[0].drinkName} (${batchItems[0].sweetness}/${batchItems[0].ice})`, batchSummary, prevTotal, newTotal);
+
+      // If a customer was selected, auto-save their record and return to the no-customer calculation screen
+      const activeCustomer = getSelectedCustomer();
+      if (activeCustomer) {
+        const savedCompany = activeCustomer.company;
+        state.selectedCustomerId = null;
+        state.pendingCart = [];
+        resetInputState();
+        saveData();
+        renderUI();
+        showToast(`已自動儲存「${savedCompany}」紀錄，並回到無客戶計算畫面`);
+        return;
+      }
+
+      saveData();
+
+      // Show both batch summary and cumulative total in toast/expression
+      showToast(`已加入：${batchSummary} ｜ 總計 ${newTotal} 杯`);
+
+      state.pendingCart = [];
+      state.pendingOp = null;
+      state.leftOperand = null;
+      state.hasTypedInput = false;
+      state.inputStr = String(newTotal);
+      state.expressionStr = allActive.length > 1 ? `${batchParts.join(' + ')}（${cumulativeSummary}）` : batchSummary;
+      state.justCalculated = true;
+      renderUI();
+    }
+
+    // Bind keypad buttons
+    document.querySelectorAll('[data-key]').forEach(btn => {
+      btn.addEventListener('click', () => handleDigit(btn.dataset.key));
+    });
+    document.querySelectorAll('[data-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'plus') handleOperator('+');
+        else if (action === 'minus') handleOperator('-');
+        else if (action === 'clear') handleClear();
+        else if (action === 'backspace') handleBackspace();
+        else if (action === 'setQty') handleToggleSetQty();
+        else if (action === 'equals') applyCalculation();
+      });
+    });
+
+    // Bind drink name & sweetness/ice triggers
+    elCurrentDrinkName.addEventListener('click', () => openDrinkPicker(state.selectedCategoryId));
+    document.getElementById('btnOpenSweetIce').addEventListener('click', openSweetIceModal);
+    document.getElementById('btnCloseDrinkPicker').addEventListener('click', () => drinkPickerModal.classList.add('hidden'));
+    document.getElementById('btnCloseSweetIce').addEventListener('click', () => sweetIceModal.classList.add('hidden'));
+    document.getElementById('btnConfirmSweetIce').addEventListener('click', () => {
+      const changed = state.draftSweetness !== state.selectedSweetness || state.draftIce !== state.selectedIce;
+      if (changed) {
+        commitPendingBeforeSwitch();
+        state.selectedSweetness = state.draftSweetness;
+        state.selectedIce = state.draftIce;
+        saveData();
+        renderUI();
+        showToast(`已切換為 ${state.selectedSweetness} / ${state.selectedIce}`);
+      }
+      sweetIceModal.classList.add('hidden');
+    });
+    document.getElementById('btnCloseSearch').addEventListener('click', () => searchModal.classList.add('hidden'));
+    document.getElementById('btnOpenCustomer').addEventListener('click', openCustomerModal);
+    document.getElementById('btnCloseCustomer').addEventListener('click', () => customerModal.classList.add('hidden'));
+    document.getElementById('btnAddCustomer').addEventListener('click', handleAddCustomer);
+    document.getElementById('btnDeselectCustomer').addEventListener('click', () => selectCustomer(null));
+    document.getElementById('btnClearCustomerSelectionTop').addEventListener('click', () => selectCustomer(null));
+    document.getElementById('inputSearchCustomer').addEventListener('input', (e) => {
+      renderCustomerModal(e.target.value);
+    });
+    document.getElementById('drinkSearchInput').addEventListener('input', (e) => {
+      renderSearchResults(e.target.value);
+    });
+
+    // Customer Management & Favorite Drinks Logic
+    function getSelectedCustomer() {
+      if (!state.selectedCustomerId) return null;
+      return state.customers.find(c => c.id === state.selectedCustomerId) || null;
+    }
+
+    function recordCustomerFavorite(item) {
+      const customer = getSelectedCustomer();
+      if (!customer) return;
+      if (!customer.favorites || typeof customer.favorites !== 'object') {
+        customer.favorites = {};
+      }
+      const key = makeEntryKey(item.drinkName, item.sweetness, item.ice);
+      if (!customer.favorites[key]) {
+        customer.favorites[key] = {
+          key,
+          categoryId: item.categoryId,
+          name: item.drinkName,
+          sweetness: item.sweetness,
+          ice: item.ice,
+          totalCups: 0,
+          orderCount: 0
+        };
+      }
+      customer.favorites[key].totalCups += Number(item.qty) || 0;
+      customer.favorites[key].orderCount += 1;
+    }
+
+    function getTopFavorites(customer, limit = 6) {
+      if (!customer || !customer.favorites) return [];
+      return Object.values(customer.favorites)
+        .filter(f => (Number(f.totalCups) || 0) > 0)
+        .sort((a, b) => (b.totalCups - a.totalCups) || (b.orderCount - a.orderCount))
+        .slice(0, limit);
+    }
+
+    function selectCustomer(customerId) {
+      state.selectedCustomerId = customerId;
+      saveData();
+      renderUI();
+      renderCustomerModal(document.getElementById('inputSearchCustomer').value);
+      const active = getSelectedCustomer();
+      showToast(active ? `已選取客戶：${active.company}` : '已切換為不指定客戶');
+    }
+
+    function handleAddCustomer() {
+      const companyEl = document.getElementById('inputCustomerCompany');
+      const phoneEl = document.getElementById('inputCustomerPhone');
+      const company = companyEl.value.trim();
+      const phone = phoneEl.value.trim();
+      if (!company) {
+        showToast('請輸入公司名稱');
+        companyEl.focus();
+        return;
+      }
+      const newCustomer = {
+        id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        company,
+        phone,
+        favorites: {}
+      };
+      state.customers.unshift(newCustomer);
+      state.selectedCustomerId = newCustomer.id;
+      companyEl.value = '';
+      phoneEl.value = '';
+      saveData();
+      renderUI();
+      renderCustomerModal('');
+      showToast(`已新增並選取：${company}`);
+    }
+
+    function renderCustomerModal(rawKeyword = '') {
+      const active = getSelectedCustomer();
+      const activePanel = document.getElementById('selectedCustomerPanel');
+      const favList = document.getElementById('activeCustomerFavorites');
+
+      if (active) {
+        activePanel.classList.remove('hidden');
+        document.getElementById('activeCustomerCompany').textContent = active.company;
+        document.getElementById('activeCustomerPhone').textContent = active.phone ? `電話：${active.phone}` : '未填寫電話';
+
+        const topFavs = getTopFavorites(active, 6);
+        favList.innerHTML = '';
+        if (topFavs.length === 0) {
+          favList.innerHTML = '<div class="text-xs text-neutral-500 py-2">尚未有常點紀錄，選取此客戶後按下「=」儲存飲料就會自動記錄。</div>';
+        } else {
+          topFavs.forEach(fav => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 bg-[#121212] rounded-xl px-3 py-2.5 border border-neutral-800';
+            row.innerHTML = `
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-white truncate">${escapeHtml(fav.name)}</div>
+                <div class="text-[11px] text-neutral-400">
+                  <span class="text-amber-200/90">${escapeHtml(fav.sweetness)}/${escapeHtml(fav.ice)}</span>
+                  · 累計 ${fav.totalCups} 杯 (${fav.orderCount} 次)
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-fav-select="${escapeHtml(fav.key)}" class="px-2.5 py-1.5 rounded-lg bg-[#262626] hover:bg-[#333333] text-neutral-200 text-xs font-medium transition-colors">
+                  切換
+                </button>
+                <button type="button" data-fav-add="${escapeHtml(fav.key)}" class="px-2.5 py-1.5 rounded-lg bg-[#0d7a64] hover:bg-[#0f8e75] text-white text-xs font-semibold transition-colors">
+                  帶入 +1
+                </button>
+              </div>
+            `;
+            favList.appendChild(row);
+          });
+
+          favList.querySelectorAll('[data-fav-select]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const fav = active.favorites[btn.dataset.favSelect];
+              if (!fav) return;
+              commitPendingBeforeSwitch();
+              state.selectedCategoryId = fav.categoryId || state.categories[0].id;
+              state.selectedDrinkName = fav.name;
+              state.selectedSweetness = fav.sweetness || '正常';
+              state.selectedIce = fav.ice || '少冰';
+              resetInputState();
+              saveData();
+              renderUI();
+              customerModal.classList.add('hidden');
+              showToast(`已切換：${fav.name} (${fav.sweetness}/${fav.ice})`);
+            });
+          });
+
+          favList.querySelectorAll('[data-fav-add]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const fav = active.favorites[btn.dataset.favAdd];
+              if (!fav) return;
+              const entryKey = makeEntryKey(fav.name, fav.sweetness, fav.ice);
+              let entry = state.entries.find(e => e.key === entryKey);
+              if (!entry) {
+                entry = {
+                  key: entryKey,
+                  categoryId: fav.categoryId || state.categories[0].id,
+                  name: fav.name,
+                  sweetness: fav.sweetness,
+                  ice: fav.ice,
+                  count: 0
+                };
+              }
+              const oldCount = entry.count;
+              setEntryCount(entry, oldCount + 1);
+              recordCustomerFavorite({
+                categoryId: entry.categoryId,
+                drinkName: entry.name,
+                sweetness: entry.sweetness,
+                ice: entry.ice,
+                qty: 1
+              });
+              addHistoryEntry(`${entry.name} (${entry.sweetness}/${entry.ice})`, `客戶常點帶入 +1`, oldCount, oldCount + 1);
+              state.selectedCategoryId = entry.categoryId;
+              state.selectedDrinkName = entry.name;
+              state.selectedSweetness = entry.sweetness;
+              state.selectedIce = entry.ice;
+              saveData();
+              renderUI();
+              renderCustomerModal(document.getElementById('inputSearchCustomer').value);
+              showToast(`已加入：1杯${entry.sweetness}${entry.ice}${entry.name}`);
+            });
+          });
+        }
+      } else {
+        activePanel.classList.add('hidden');
+      }
+
+      const keyword = rawKeyword.trim().toLowerCase();
+      const listEl = document.getElementById('savedCustomersList');
+      const filtered = keyword
+        ? state.customers.filter(c =>
+            c.company.toLowerCase().includes(keyword) ||
+            (c.phone || '').toLowerCase().includes(keyword)
+          )
+        : state.customers;
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-neutral-500 text-xs py-6">尚無符合的客戶資料</div>';
+        return;
+      }
+
+      filtered.forEach(cust => {
+        const isSelected = cust.id === state.selectedCustomerId;
+        const topPreview = getTopFavorites(cust, 2).map(f => f.name).join('、');
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 rounded-2xl px-3.5 py-3 border transition-colors ${
+          isSelected
+            ? 'bg-[#0d7a64]/20 border-[#0d9e81]'
+            : 'bg-[#1a1a1a] border-neutral-800 hover:bg-[#222222]'
+        }`;
+        row.innerHTML = `
+          <button type="button" data-select-cust="${escapeHtml(cust.id)}" class="flex-1 min-w-0 text-left">
+            <div class="text-sm font-semibold text-white truncate">${escapeHtml(cust.company)}</div>
+            <div class="text-xs text-neutral-400 font-mono truncate">${cust.phone ? escapeHtml(cust.phone) : '未填寫電話'}</div>
+            ${topPreview ? `<div class="text-[11px] text-amber-200/80 mt-0.5 truncate">常點：${escapeHtml(topPreview)}</div>` : ''}
+          </button>
+          <button type="button" data-del-cust="${escapeHtml(cust.id)}" class="shrink-0 p-2 rounded-xl bg-[#262626] hover:bg-red-950/70 text-neutral-400 hover:text-[#ff6b6b] transition-colors" aria-label="刪除客戶">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('[data-select-cust]').forEach(btn => {
+        btn.addEventListener('click', () => selectCustomer(btn.dataset.selectCust));
+      });
+
+      listEl.querySelectorAll('[data-del-cust]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.delCust;
+          const target = state.customers.find(c => c.id === id);
+          if (!target) return;
+          askConfirm('刪除客戶', `確定要刪除「${target.company}」及其常點紀錄嗎？`, () => {
+            state.customers = state.customers.filter(c => c.id !== id);
+            if (state.selectedCustomerId === id) state.selectedCustomerId = null;
+            saveData();
+            renderUI();
+            renderCustomerModal(document.getElementById('inputSearchCustomer').value);
+            showToast(`已刪除客戶：${target.company}`);
+          });
+        });
+      });
+    }
+
+    function openCustomerModal() {
+      document.getElementById('inputSearchCustomer').value = '';
+      renderCustomerModal('');
+      customerModal.classList.remove('hidden');
+    }
+
+    // Transfer / Sync Functions
+    function buildSummaryText() {
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.toTimeString().slice(0, 5)}`;
+      const activeCustomer = getSelectedCustomer();
+      const customerHeader = activeCustomer
+        ? `客戶：${activeCustomer.company}${activeCustomer.phone ? ` (${activeCustomer.phone})` : ''}\n`
+        : '';
+      const nonZero = state.entries.filter(i => i.count > 0);
+      const lines = nonZero.length > 0
+        ? nonZero.map(i => `• ${i.name} (${i.sweetness}/${i.ice}) x ${i.count}`)
+        : ['（目前尚無品項）'];
+      return `【飲料數量統計】${dateStr}\n${customerHeader}${lines.join('\n')}\n────────────\n總計：${getTotalCups()} 杯`;
+    }
+
+    document.getElementById('btnConfirmAddDrink').addEventListener('click', () => {
+      const name = document.getElementById('newDrinkNameInput').value.trim();
+      if (!name) {
+        showToast('請輸入飲料名稱');
+        return;
+      }
+      const cat = getCategoryById(state.pickerCategoryId);
+      if (!cat.drinks.includes(name)) {
+        cat.drinks.push(name);
+      }
+      state.selectedCategoryId = cat.id;
+      state.selectedDrinkName = name;
+      saveData();
+      resetInputState();
+      renderUI();
+      addDrinkModal.classList.add('hidden');
+      openDrinkPicker(cat.id);
+      showToast(`已新增「${name}」至 ${cat.name}`);
+    });
+
+    // Summary Modal Logic
+    function renderSummaryModal() {
+      const itemsView = document.getElementById('itemsListView');
+      const historyView = document.getElementById('historyListView');
+
+      // Render active counted items (with sweetness & ice)
+      itemsView.innerHTML = '';
+      const activeEntries = state.entries.filter(e => e.count > 0);
+      if (activeEntries.length === 0) {
+        itemsView.innerHTML = '<div class="text-center text-neutral-500 text-sm py-8">目前尚無飲料數量，請先選擇品項並計算</div>';
+      } else {
+        activeEntries.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-[#1a1a1a] rounded-2xl px-4 py-3 border border-neutral-800';
+          row.innerHTML = `
+            <div class="min-w-0 pr-2">
+              <div class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</div>
+              <div class="text-xs text-amber-200/80">${escapeHtml(item.sweetness)} / ${escapeHtml(item.ice)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button data-dec="${escapeHtml(item.key)}" class="w-8 h-8 rounded-full bg-[#262626] hover:bg-[#333333] text-white text-lg flex items-center justify-center">−</button>
+              <span class="w-8 text-center text-sm font-bold text-[#0d9e81]">${item.count}</span>
+              <button data-inc="${escapeHtml(item.key)}" class="w-8 h-8 rounded-full bg-[#262626] hover:bg-[#333333] text-white text-lg flex items-center justify-center">+</button>
+            </div>
+          `;
+          itemsView.appendChild(row);
+        });
+      }
+
+      itemsView.querySelectorAll('[data-inc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.entries.find(i => i.key === btn.dataset.inc);
+          if (item) {
+            setEntryCount(item, item.count + 1);
+            saveData();
+            renderUI();
+            renderSummaryModal();
+          }
+        });
+      });
+
+      itemsView.querySelectorAll('[data-dec]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.entries.find(i => i.key === btn.dataset.dec);
+          if (item && item.count > 0) {
+            setEntryCount(item, item.count - 1);
+            saveData();
+            renderUI();
+            renderSummaryModal();
+          }
+        });
+      });
+
+      // Render history
+      historyView.innerHTML = '';
+      if (state.history.length === 0) {
+        historyView.innerHTML = '<div class="text-center text-neutral-500 text-sm py-8">尚無計算紀錄</div>';
+      } else {
+        state.history.forEach(h => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-[#1a1a1a] rounded-xl px-3.5 py-2.5 border border-neutral-800/80 text-xs';
+          row.innerHTML = `
+            <div>
+              <span class="text-neutral-500 mr-2">${h.time}</span>
+              <span class="text-white font-medium">${escapeHtml(h.name)}</span>
+              <span class="text-neutral-400 ml-1">${escapeHtml(h.action)}</span>
+            </div>
+            <div class="text-[#0d9e81] font-semibold">${escapeHtml(h.result)}</div>
+          `;
+          historyView.appendChild(row);
+        });
+      }
+    }
+
+    document.getElementById('btnOpenSummary').addEventListener('click', () => {
+      renderSummaryModal();
+      summaryModal.classList.remove('hidden');
+    });
+    document.getElementById('btnTotalBadge').addEventListener('click', () => {
+      renderSummaryModal();
+      summaryModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseSummary').addEventListener('click', () => {
+      summaryModal.classList.add('hidden');
+    });
+
+    // Summary Tabs Toggle
+    const tabItemsBtn = document.getElementById('tabItemsList');
+    const tabHistoryBtn = document.getElementById('tabHistoryList');
+    tabItemsBtn.addEventListener('click', () => {
+      tabItemsBtn.className = 'flex-1 py-2 text-sm font-semibold rounded-xl bg-[#0d7a64] text-white transition-colors';
+      tabHistoryBtn.className = 'flex-1 py-2 text-sm font-semibold rounded-xl bg-[#1f1f1f] text-neutral-400 hover:text-white transition-colors';
+      document.getElementById('itemsListView').classList.remove('hidden');
+      document.getElementById('historyListView').classList.add('hidden');
+    });
+    tabHistoryBtn.addEventListener('click', () => {
+      tabHistoryBtn.className = 'flex-1 py-2 text-sm font-semibold rounded-xl bg-[#0d7a64] text-white transition-colors';
+      tabItemsBtn.className = 'flex-1 py-2 text-sm font-semibold rounded-xl bg-[#1f1f1f] text-neutral-400 hover:text-white transition-colors';
+      document.getElementById('historyListView').classList.remove('hidden');
+      document.getElementById('itemsListView').classList.add('hidden');
+    });
+
+    // Reset All Counts
+    document.getElementById('btnResetAllCounts').addEventListener('click', () => {
+      askConfirm('全部歸零', '確定要將所有飲料品項的數量歸零嗎？', () => {
+        const prevTotal = getTotalCups();
+        state.entries = [];
+        addHistoryEntry('全部品項', '歸零', prevTotal, 0);
+        saveData();
+        resetInputState();
+        renderUI();
+        renderSummaryModal();
+        showToast('所有品項已歸零');
+      });
+    });
+
+    document.getElementById('btnSummaryToTransfer').addEventListener('click', () => {
+      summaryModal.classList.add('hidden');
+      openTransferModal();
+    });
+
+    // Transfer / Sync Functions
+    function buildSummaryText() {
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.toTimeString().slice(0, 5)}`;
+      const nonZero = state.entries.filter(i => i.count > 0);
+      const lines = nonZero.length > 0
+        ? nonZero.map(i => `• ${i.name} (${i.sweetness}/${i.ice}) x ${i.count}`)
+        : ['（目前尚無品項）'];
+      return `【飲料數量統計】${dateStr}\n${lines.join('\n')}\n────────────\n總計：${getTotalCups()} 杯`;
+    }
+
+    function encodeSyncPayload() {
+      const payload = { v: 2, t: Date.now(), entries: state.entries };
+      const jsonStr = JSON.stringify(payload);
+      // UTF-8 safe Base64 encoding
+      return btoa(unescape(encodeURIComponent(jsonStr)));
+    }
+
+    function decodeSyncPayload(code) {
+      const trimmed = code.trim();
+      if (!trimmed) return null;
+      // Extract from URL hash if user pasted a full link
+      const raw = trimmed.includes('#sync=') ? trimmed.split('#sync=')[1].trim() : trimmed;
+      if (raw.startsWith('{')) {
+        return JSON.parse(raw);
+      }
+      const jsonStr = decodeURIComponent(escape(atob(raw)));
+      return JSON.parse(jsonStr);
+    }
+
+    function applyImportedPayload(payload, mode) {
+      const incomingEntries = Array.isArray(payload.entries)
+        ? payload.entries
+        : (Array.isArray(payload.items) ? payload.items.map(i => ({
+            key: makeEntryKey(i.name, '正常', '少冰'),
+            categoryId: state.categories[0].id,
+            name: i.name,
+            sweetness: '正常',
+            ice: '少冰',
+            count: i.count
+          })) : []);
+
+      if (mode === 'overwrite') {
+        state.entries = [];
+      }
+
+      incomingEntries.forEach(inc => {
+        if (!inc || typeof inc.name !== 'string') return;
+        const count = Math.max(0, Number(inc.count) || 0);
+        if (count <= 0) return;
+        const sweetness = inc.sweetness || '正常';
+        const ice = inc.ice || '少冰';
+        const key = makeEntryKey(inc.name, sweetness, ice);
+        const existing = state.entries.find(e => e.key === key);
+        if (existing) {
+          existing.count = mode === 'merge' ? existing.count + count : count;
+        } else {
+          state.entries.push({
+            key,
+            categoryId: inc.categoryId || state.categories[0].id,
+            name: inc.name,
+            sweetness,
+            ice,
+            count
+          });
+        }
+      });
+      saveData();
+      renderUI();
+      showToast(mode === 'merge' ? '已成功累加合併數量' : '已成功覆蓋匯入數量');
+    }
+
+    function openTransferModal() {
+      document.getElementById('exportSummaryText').textContent = buildSummaryText();
+      document.getElementById('transferTotalBadge').textContent = `總計 ${getTotalCups()} 杯`;
+      document.getElementById('syncCodeOutput').value = '';
+      transferModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btnOpenTransfer').addEventListener('click', openTransferModal);
+    document.getElementById('btnCloseTransfer').addEventListener('click', () => {
+      transferModal.classList.add('hidden');
+    });
+
+    document.getElementById('btnCopySummary').addEventListener('click', () => {
+      copyToClipboard(buildSummaryText(), '已複製飲料統計文字！');
+    });
+
+    document.getElementById('btnWebShare').addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: '飲料數量統計', text });
+          return;
+        } catch (e) {
+          // User canceled or unsupported
+        }
+      }
+      copyToClipboard(text, '此裝置不支援直接分享，已為您複製文字');
+    });
+
+    document.getElementById('btnGenerateCode').addEventListener('click', () => {
+      const code = encodeSyncPayload();
+      document.getElementById('syncCodeOutput').value = code;
+      showToast('已產生最新匯入碼');
+    });
+
+    document.getElementById('btnCopySyncCode').addEventListener('click', () => {
+      const output = document.getElementById('syncCodeOutput');
+      if (!output.value) {
+        output.value = encodeSyncPayload();
+      }
+      copyToClipboard(output.value, '已複製匯入碼，可貼到另一隻手機！');
+    });
+
+    document.getElementById('btnImportOverwrite').addEventListener('click', () => {
+      const raw = document.getElementById('importCodeInput').value;
+      try {
+        const payload = decodeSyncPayload(raw);
+        if (!payload || (!Array.isArray(payload.entries) && !Array.isArray(payload.items))) {
+          throw new Error('Invalid format');
+        }
+        applyImportedPayload(payload, 'overwrite');
+        document.getElementById('importCodeInput').value = '';
+        transferModal.classList.add('hidden');
+      } catch (e) {
+        showToast('匯入碼格式不正確，請重新確認');
+      }
+    });
+
+    document.getElementById('btnImportMerge').addEventListener('click', () => {
+      const raw = document.getElementById('importCodeInput').value;
+      try {
+        const payload = decodeSyncPayload(raw);
+        if (!payload || (!Array.isArray(payload.entries) && !Array.isArray(payload.items))) {
+          throw new Error('Invalid format');
+        }
+        applyImportedPayload(payload, 'merge');
+        document.getElementById('importCodeInput').value = '';
+        transferModal.classList.add('hidden');
+      } catch (e) {
+        showToast('匯入碼格式不正確，請重新確認');
+      }
+    });
+
+    // Confirmation Dialog Buttons
+    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmCallback = null;
+    });
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      if (typeof confirmCallback === 'function') confirmCallback();
+      confirmCallback = null;
+    });
+
+    // Close modals when tapping backdrop
+    [summaryModal, transferModal, addDrinkModal, drinkPickerModal, sweetIceModal, searchModal, customerModal, confirmModal].forEach(modal => {
+      modal.addEventListener('click', e => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+    });
+
+    // Online / Offline Status Detection
+    function updateNetworkStatus() {
+      const isOnline = navigator.onLine;
+      if (isOnline) {
+        elNetworkBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/50';
+        elNetworkDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        elNetworkText.textContent = '已連線';
+      } else {
+        elNetworkBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-950/60 text-amber-400 border border-amber-800/50';
+        elNetworkDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+        elNetworkText.textContent = '離線中';
+      }
+    }
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+
+    // Initialize App
+    loadData();
+    updateNetworkStatus();
+    renderUI();
+  </script>
+</body>
+</html>
