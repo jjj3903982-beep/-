@@ -1256,6 +1256,21 @@
       state.justCalculated = false;
     }
 
+    // Add a record to calculation history
+    function addHistoryEntry(name, action, prevCount, newCount) {
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.history.unshift({
+        time,
+        name: String(name || ''),
+        action: String(action || ''),
+        result: `${prevCount} → ${newCount}`
+      });
+      if (state.history.length > 50) {
+        state.history = state.history.slice(0, 50);
+      }
+    }
+
     // Main UI Render
     function renderUI() {
       const current = getSelectedItem();
@@ -1992,12 +2007,15 @@
       askConfirm('全部歸零', '確定要將所有飲料品項的數量歸零嗎？', () => {
         const prevTotal = getTotalCups();
         state.entries = [];
-        addHistoryEntry('全部品項', '歸零', prevTotal, 0);
-        saveData();
+        state.pendingCart = [];
+        if (typeof addHistoryEntry === 'function') {
+          addHistoryEntry('全部品項', '歸零', prevTotal, 0);
+        }
         resetInputState();
+        saveData();
         renderUI();
         renderSummaryModal();
-        showToast('所有品項已歸零');
+        showToast('已全部歸零');
       });
     });
 
@@ -2165,9 +2183,12 @@
       confirmCallback = null;
     });
     document.getElementById('btnConfirmOk').addEventListener('click', () => {
-      confirmModal.classList.add('hidden');
-      if (typeof confirmCallback === 'function') confirmCallback();
+      const cb = confirmCallback;
       confirmCallback = null;
+      confirmModal.classList.add('hidden');
+      if (typeof cb === 'function') {
+        cb();
+      }
     });
 
     // Close modals when tapping backdrop
