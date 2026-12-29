@@ -88,19 +88,20 @@
 
     <!-- Top Header / Status Bar -->
     <header class="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
-      <div class="flex items-center gap-2">
-        <!-- History / Summary Drawer Toggle Button -->
-        <button id="btnOpenSummary" class="p-2.5 rounded-full hover:bg-[#1a1a1a] active:bg-[#2a2a2a] transition-colors" aria-label="紀錄與總覽">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnOpenSummary" class="p-2 rounded-full bg-[#1a1a1a] hover:bg-[#262626] text-neutral-300 border border-neutral-800 transition-colors" aria-label="開啟總覽與紀錄">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
         </button>
 
-        <!-- Total Cups Summary Badge -->
+        <!-- Total Cups & Amount Summary Badge -->
         <button id="btnTotalBadge" class="flex items-center gap-1.5 bg-[#1a1a1a] hover:bg-[#262626] px-3 py-1.5 rounded-full border border-neutral-800 transition-colors">
           <span class="text-xs text-neutral-400">總計</span>
           <span id="totalCupsText" class="text-sm font-bold text-[#0d9e81]">0</span>
           <span class="text-xs text-neutral-400">杯</span>
+          <span class="text-neutral-700">|</span>
+          <span id="totalAmountText" class="text-sm font-bold text-amber-300">$0</span>
         </button>
 
         <!-- Online / Offline Status Pill -->
@@ -130,17 +131,16 @@
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryTabs">
         <!-- Rendered dynamically by JS -->
       </div>
-    </section>
-
-    <!-- Display Area -->
-    <section class="flex-1 flex flex-col justify-end px-6 pb-4 min-h-[120px] select-none">
-      <!-- Current Selected Beverage Header & Sweetness/Ice Badge -->
+      <!-- Current Selected Beverage Header & Sweetness/Ice/Size Badge -->
       <div class="flex items-center justify-between mb-1 gap-2">
-        <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0">
           <button id="btnOpenCurrentCategory" class="text-lg font-semibold text-neutral-200 hover:text-white tracking-wide truncate text-left">
-            紅茶
+            冰心綠茶
           </button>
-          <button id="btnOpenSweetIce" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#1a1a1a] hover:bg-[#262626] text-amber-200 border border-neutral-700/80 transition-colors" aria-label="更改甜度冰塊">
+          <button id="btnToggleSize" type="button" class="shrink-0 inline-flex items-center justify-center px-2 py-1 rounded-full text-[11px] font-bold bg-[#0d7a64]/30 hover:bg-[#0d7a64]/50 text-[#0d9e81] border border-[#0d9e81]/60 transition-colors" aria-label="切換容量">
+            <span id="currentSizeText">L</span>
+          </button>
+          <button id="btnOpenSweetIce" class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-[#1a1a1a] hover:bg-[#262626] text-amber-200 border border-neutral-700/80 transition-colors" aria-label="更改甜度冰塊">
             <span id="currentSweetIceText">正常 / 少冰</span>
             <svg class="w-3 h-3 text-neutral-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -150,8 +150,9 @@
             改數量模式
           </span>
         </div>
-        <div class="text-sm text-neutral-400 shrink-0">
-          目前：<span id="currentDrinkCount" class="text-white font-semibold">0</span> 杯
+        <div class="text-xs text-neutral-400 shrink-0 text-right leading-tight">
+          <div id="currentDrinkPrice" class="text-amber-300 font-semibold">$25 / 杯</div>
+          <div>目前：<span id="currentDrinkCount" class="text-white font-semibold">0</span> 杯</div>
         </div>
       </div>
 
@@ -277,7 +278,7 @@
           <div class="bg-[#1a1a1a] rounded-2xl p-3.5 border border-neutral-800">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-semibold text-neutral-300">目前品項摘要文字</span>
-              <span id="transferTotalBadge" class="text-xs text-[#0d9e81] font-semibold">總計 0 杯</span>
+              <span id="transferTotalBadge" class="text-xs text-[#0d9e81] font-semibold">總計 0 杯 / $0</span>
             </div>
             <pre id="exportSummaryText" class="text-xs text-neutral-200 whitespace-pre-wrap font-mono leading-relaxed max-h-36 overflow-y-auto"></pre>
           </div>
@@ -531,6 +532,135 @@
     const ICE_OPTIONS = [...ICE_COLD_OPTIONS, ...ICE_WARM_OPTIONS];
 
     // Default Beverage Categories & Drinks (冰心茶王完整菜單，已排除指定 4 項)
+    const DRINK_PRICES = {
+      // 茶飲區
+      '冰心綠茶': { L: 25, XL: 30 },
+      '文山青茶': { L: 25, XL: 30 },
+      '招牌烏龍': { L: 25, XL: 30 },
+      '特調紅茶': { L: 25, XL: 30 },
+      '復刻紅茶': { L: 25, XL: 30 },
+      '麥茶': { L: 25, XL: 30 },
+      '洛神花茶': { L: 30, XL: 35 },
+      '蜜香烏龍': { L: 30, XL: 35 },
+      '龍眼蜜茶': { L: 35, XL: 40 },
+      '蜂蜜綠': { L: 40, XL: 45 },
+      '蜂蜜青': { L: 40, XL: 45 },
+      '蜂蜜烏': { L: 40, XL: 45 },
+      '蜂蜜紅': { L: 40, XL: 45 },
+      '蜂蜜(綠/青/烏/紅)': { L: 40, XL: 45 },
+      // 冬瓜系列
+      '冬瓜茶': { L: 25, XL: 30 },
+      '冬瓜青': { L: 25, XL: 30 },
+      '冬瓜茶/青': { L: 25, XL: 30 },
+      '冬瓜洛神': { L: 30, XL: 35 },
+      '冬瓜珍珠': { L: 35, XL: 40 },
+      '冬瓜冰淇淋': { L: 40, XL: 45 },
+      '冬瓜仙草凍': { L: 35, XL: 40 },
+      '冬瓜檸檬': { L: 35, XL: 40 },
+      // 特調奶香
+      '奶茶(綠)': { L: 45, XL: 50 },
+      '奶茶(青)': { L: 45, XL: 50 },
+      '奶茶(烏)': { L: 45, XL: 50 },
+      '奶茶(紅)': { L: 45, XL: 50 },
+      '奶茶(綠/青/烏/紅)': { L: 45, XL: 50 },
+      '胚芽奶茶': { L: 45, XL: 50 },
+      '綠抹奶茶': { L: 45, XL: 50 },
+      '杏仁奶茶': { L: 45, XL: 50 },
+      '巧克力可可': { L: 45, XL: 50 },
+      '咖啡奶茶': { L: 45, XL: 50 },
+      '蜂蜜奶茶': { L: 45, XL: 50 },
+      '桂圓奶茶': { L: 45, XL: 50 },
+      '阿華田': { L: 45, XL: 50 },
+      '焦糖奶茶': { L: 45, XL: 50 },
+      '漂浮阿華田': { L: 55, XL: 60 },
+      // 加口感區
+      '梅子綠': { L: 35, XL: 40 },
+      '梅子青': { L: 35, XL: 40 },
+      '梅子綠/青': { L: 35, XL: 40 },
+      '波霸綠': { L: 35, XL: 40 },
+      '波霸青': { L: 35, XL: 40 },
+      '波霸烏': { L: 35, XL: 40 },
+      '波霸紅': { L: 35, XL: 40 },
+      '波霸(綠/青/烏/紅)': { L: 35, XL: 40 },
+      '椰果綠': { L: 35, XL: 40 },
+      '椰果青': { L: 35, XL: 40 },
+      '椰果烏': { L: 35, XL: 40 },
+      '椰果紅': { L: 35, XL: 40 },
+      '椰果(綠/青/烏/紅)': { L: 35, XL: 40 },
+      '寒天綠': { L: 35, XL: 40 },
+      '寒天青': { L: 35, XL: 40 },
+      '寒天烏': { L: 35, XL: 40 },
+      '寒天紅': { L: 35, XL: 40 },
+      '寒天(綠/青/烏/紅)': { L: 35, XL: 40 },
+      '脆梅冰綠': { L: 45, XL: 50 },
+      '冰淇淋紅茶': { L: 45, XL: 50 },
+      '仙草凍奶茶': { L: 50, XL: 55 },
+      '波霸奶茶': { L: 50, XL: 55 },
+      '寒天奶茶': { L: 50, XL: 55 },
+      '雙Q奶茶': { L: 50, XL: 55 },
+      '椰果奶茶': { L: 50, XL: 55 },
+      '布丁奶茶': { L: 55, XL: 60 },
+      // 仙草系列
+      '仙草甘茶': { L: 25, XL: 30 },
+      '仙草蜜茶': { L: 35, XL: 40 },
+      '仙草凍茶': { L: 35, XL: 40 },
+      '仙草凍蜜茶': { L: 45, XL: 50 },
+      '仙草拿鐵(特濃)': { L: 50, XL: 55 },
+      '仙草凍拿鐵': { L: 55, XL: 60 },
+      // 鮮奶系列
+      '冬瓜鮮奶(特濃)': { L: 50, XL: 55 },
+      '鮮奶茶(特濃)': { L: 50, XL: 55 },
+      '焦糖鮮奶茶': { L: 50, XL: 55 },
+      '波霸鮮奶茶': { L: 55, XL: 60 },
+      '寒天鮮奶茶': { L: 55, XL: 60 },
+      '椰果鮮奶茶': { L: 55, XL: 60 },
+      '雙Q鮮奶茶': { L: 55, XL: 60 },
+      '布丁鮮奶茶': { L: 60, XL: 65 },
+      '阿華田拿鐵': { L: 55, XL: 60 },
+      '仙草凍鮮奶茶': { L: 55, XL: 60 },
+      // 多多區
+      '綠茶多酚': { L: 50, XL: 55 },
+      '檸檬多酚': { L: 55, XL: 60 },
+      '鮮奶多酚': { L: 60, XL: 65 },
+      '多多綠茶': { L: 45, XL: 50 },
+      '多多奶茶': { L: 55, XL: 60 },
+      '百香多多': { L: 55, XL: 60 },
+      '葡萄柚多多': { L: 55, XL: 60 },
+      '檸檬多多': { L: 55, XL: 60 },
+      '鮮桔多多': { L: 55, XL: 60 },
+      '鮮橙多多': { L: 60, XL: 65 },
+      // 特調原汁系列
+      '百香果汁': { L: 25, XL: 30 },
+      '百香果綠茶': { L: 30, XL: 35 },
+      '百香檸檬綠茶': { L: 40, XL: 45 },
+      '檸檬汁': { L: 40, XL: 45 },
+      '檸檬梅子': { L: 45, XL: 50 },
+      '檸檬蜂蜜': { L: 45, XL: 50 },
+      '檸檬綠': { L: 45, XL: 50 },
+      '檸檬青': { L: 45, XL: 50 },
+      '檸檬紅': { L: 45, XL: 50 },
+      '檸檬(綠/青/紅)': { L: 45, XL: 50 },
+      '葡萄柚汁': { L: 45, XL: 50 },
+      '葡萄柚綠': { L: 45, XL: 50 },
+      '金桔檸檬': { L: 40, XL: 45 },
+      '鮮桔茶': { L: 40, XL: 45 },
+      '鮮橙綠茶': { L: 45, XL: 50 },
+      '薑母茶': { L: 40, XL: 45 },
+      '桂圓茶': { L: 40, XL: 45 }
+    };
+
+    function getDrinkPrice(name, size = 'L') {
+      const priceObj = DRINK_PRICES[name];
+      if (!priceObj) return 0;
+      return priceObj[size] ?? priceObj.L ?? 0;
+    }
+
+    function getDrinkPriceRangeText(name) {
+      const priceObj = DRINK_PRICES[name];
+      if (!priceObj) return '';
+      return `$${priceObj.L} / $${priceObj.XL}`;
+    }
+
     const DEFAULT_CATEGORIES = [
       {
         id: 'tea_zone',
@@ -618,6 +748,7 @@
       selectedCustomerId: null,
       selectedCategoryId: 'tea_zone',
       selectedDrinkName: '冰心綠茶',
+      selectedSize: 'L',
       selectedSweetness: '正常',
       selectedIce: '少冰',
       draftSweetness: '正常',
@@ -636,7 +767,10 @@
     // DOM Elements
     const elCategoryTabs = document.getElementById('categoryTabs');
     const elTotalCupsText = document.getElementById('totalCupsText');
+    const elTotalAmountText = document.getElementById('totalAmountText');
     const elCurrentDrinkName = document.getElementById('btnOpenCurrentCategory');
+    const elCurrentSizeText = document.getElementById('currentSizeText');
+    const elCurrentDrinkPrice = document.getElementById('currentDrinkPrice');
     const elCurrentSweetIceText = document.getElementById('currentSweetIceText');
     const elCurrentDrinkCount = document.getElementById('currentDrinkCount');
     const elExpressionLine = document.getElementById('expressionLine');
@@ -724,6 +858,7 @@
           if (parsed.selectedCustomerId) state.selectedCustomerId = parsed.selectedCustomerId;
           if (parsed.selectedCategoryId) state.selectedCategoryId = parsed.selectedCategoryId;
           if (parsed.selectedDrinkName) state.selectedDrinkName = parsed.selectedDrinkName;
+          if (parsed.selectedSize === 'L' || parsed.selectedSize === 'XL') state.selectedSize = parsed.selectedSize;
           if (parsed.selectedSweetness) state.selectedSweetness = parsed.selectedSweetness;
           if (parsed.selectedIce) state.selectedIce = parsed.selectedIce;
         } else {
@@ -764,6 +899,7 @@
           selectedCustomerId: state.selectedCustomerId,
           selectedCategoryId: state.selectedCategoryId,
           selectedDrinkName: state.selectedDrinkName,
+          selectedSize: state.selectedSize,
           selectedSweetness: state.selectedSweetness,
           selectedIce: state.selectedIce
         };
@@ -794,8 +930,8 @@
     }
 
     // Key & Entry Helpers
-    function makeEntryKey(name, sweetness, ice) {
-      return `${name}|${sweetness}|${ice}`;
+    function makeEntryKey(name, sweetness, ice, size = 'L') {
+      return `${name}|${sweetness}|${ice}|${size}`;
     }
 
     function getCategoryById(catId) {
@@ -815,13 +951,14 @@
     }
 
     function getOrCreateCurrentEntry() {
-      const key = makeEntryKey(state.selectedDrinkName, state.selectedSweetness, state.selectedIce);
+      const key = makeEntryKey(state.selectedDrinkName, state.selectedSweetness, state.selectedIce, state.selectedSize);
       let entry = state.entries.find(e => e.key === key);
       if (!entry) {
         entry = {
           key,
           categoryId: state.selectedCategoryId,
           name: state.selectedDrinkName,
+          size: state.selectedSize,
           sweetness: state.selectedSweetness,
           ice: state.selectedIce,
           count: 0
@@ -850,16 +987,11 @@
       return state.entries.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
     }
 
-    function addHistoryEntry(itemName, actionText, oldCount, newCount) {
-      const now = new Date();
-      const timeStr = now.toTimeString().slice(0, 5);
-      state.history.unshift({
-        time: timeStr,
-        name: itemName,
-        action: actionText,
-        result: `${oldCount} → ${newCount} 杯`
-      });
-      if (state.history.length > 50) state.history.pop();
+    function getTotalAmount() {
+      return state.entries.reduce((sum, item) => {
+        const size = item.size || 'L';
+        return sum + (Number(item.count) || 0) * getDrinkPrice(item.name, size);
+      }, 0);
     }
 
     // Render Category Tabs
@@ -955,7 +1087,8 @@
             <div class="text-sm font-semibold leading-tight break-words">${highlightMatch(item.drinkName, keyword)}</div>
             <div class="text-[11px] text-neutral-400 mt-1">${highlightMatch(item.categoryName, keyword)}</div>
           </div>
-          <div class="w-full flex items-center justify-end mt-2">
+          <div class="w-full flex items-center justify-between mt-2">
+            <span class="text-[11px] text-amber-300 font-semibold">${getDrinkPriceRangeText(item.drinkName)}</span>
             <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${
               drinkTotal > 0 ? 'bg-[#0d7a64] text-white' : 'bg-[#2a2a2a] text-neutral-400'
             }">${drinkTotal} 杯</span>
@@ -1004,6 +1137,7 @@
         }`;
         card.innerHTML = `
           <span class="text-sm font-medium leading-tight">${escapeHtml(drinkName)}</span>
+          <span class="text-[11px] text-amber-300/90 mt-0.5">${getDrinkPriceRangeText(drinkName)}</span>
           ${drinkTotal > 0 ? `<span class="mt-1 text-[11px] px-2 py-0.5 rounded-full bg-[#0d7a64] text-white font-semibold">${drinkTotal} 杯</span>` : ''}
         `;
         card.addEventListener('click', () => {
@@ -1074,7 +1208,7 @@
       sweetIceModal.classList.remove('hidden');
     }
 
-    // Commit current typed input into pendingCart before switching drink/sweetness/ice
+    // Commit current typed input into pendingCart before switching drink/sweetness/ice/size
     function commitPendingBeforeSwitch() {
       if (state.isSetQtyMode || state.justCalculated) return;
       const qty = evaluateExpression(state.inputStr);
@@ -1082,6 +1216,7 @@
         state.pendingCart.push({
           categoryId: state.selectedCategoryId,
           drinkName: state.selectedDrinkName,
+          size: state.selectedSize,
           sweetness: state.selectedSweetness,
           ice: state.selectedIce,
           qty: qty
@@ -1095,11 +1230,13 @@
     }
 
     function formatPendingItemLabel(item) {
-      return `${item.qty}杯${item.sweetness}${item.ice}${item.drinkName}`;
+      const sz = item.size || 'L';
+      return `${item.qty}杯${sz}${item.sweetness}${item.ice}${item.drinkName}`;
     }
 
     function formatEntryLabel(entry) {
-      return `${entry.count}杯${entry.sweetness}${entry.ice}${entry.name}`;
+      const sz = entry.size || 'L';
+      return `${entry.count}杯${sz}${entry.sweetness}${entry.ice}${entry.name}`;
     }
 
     function escapeHtml(str) {
@@ -1123,12 +1260,17 @@
     function renderUI() {
       const current = getSelectedItem();
       const total = getTotalCups();
+      const totalAmount = getTotalAmount();
       const activeCustomer = getSelectedCustomer();
+      const unitPrice = getDrinkPrice(current.name, state.selectedSize);
 
       elTotalCupsText.textContent = total;
+      elTotalAmountText.textContent = `$${totalAmount}`;
+      elCurrentSizeText.textContent = state.selectedSize;
+      elCurrentDrinkPrice.textContent = `$${unitPrice} / 杯`;
       if (activeCustomer) {
         elHeaderCustomerName.textContent = activeCustomer.company;
-        elBtnOpenCustomer.className = 'inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0d7a64]/30 hover:bg-[#0d7a64]/45 text-emerald-200 border border-[#0d9e81]/60 transition-colors';
+        elBtnOpenCustomer.className = 'inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#0d7a64]/30 hover:bg-[#0d7a64]/45 text-[#0d9e81] border border-[#0d9e81]/60 transition-colors';
       } else {
         elHeaderCustomerName.textContent = '客戶';
         elBtnOpenCustomer.className = 'inline-flex items-center gap-1 max-w-[116px] px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#1a1a1a] hover:bg-[#262626] active:bg-[#333333] text-neutral-200 border border-neutral-700/80 transition-colors';
@@ -1155,17 +1297,22 @@
       let previewText = '';
       if (state.pendingCart.length > 0 && !state.isSetQtyMode) {
         const cartTotal = state.pendingCart.reduce((sum, i) => sum + i.qty, 0);
+        const cartAmount = state.pendingCart.reduce((sum, i) => sum + i.qty * getDrinkPrice(i.drinkName, i.size || 'L'), 0);
         const currVal = state.hasTypedInput ? (evaluateExpression(state.inputStr) || 0) : 0;
+        const currAmount = currVal * unitPrice;
         if (currVal > 0 || /[+−]/.test(state.inputStr)) {
-          previewText = `共 ${cartTotal + currVal} 杯`;
+          previewText = `共 ${cartTotal + currVal} 杯・$${cartAmount + currAmount}`;
         } else {
-          previewText = `待結算 ${cartTotal} 杯`;
+          previewText = `待結算 ${cartTotal} 杯・$${cartAmount}`;
         }
       } else if (!state.isSetQtyMode && /[+−]/.test(state.inputStr)) {
         const evaluated = evaluateExpression(state.inputStr);
         if (evaluated !== null) {
-          previewText = String(evaluated);
+          previewText = `${evaluated} 杯・$${evaluated * unitPrice}`;
         }
+      } else if (!state.isSetQtyMode && state.hasTypedInput) {
+        const qty = Number(state.inputStr) || 0;
+        if (qty > 0) previewText = `$${qty * unitPrice}`;
       }
       elLivePreviewValue.textContent = previewText;
 
@@ -1335,6 +1482,7 @@
           batchItems.push({
             categoryId: state.selectedCategoryId,
             drinkName: state.selectedDrinkName,
+            size: state.selectedSize,
             sweetness: state.selectedSweetness,
             ice: state.selectedIce,
             qty: currVal
@@ -1351,13 +1499,15 @@
 
       // Cumulatively add every item in the batch into persistent state.entries
       batchItems.forEach(item => {
-        const key = makeEntryKey(item.drinkName, item.sweetness, item.ice);
+        const sz = item.size || 'L';
+        const key = makeEntryKey(item.drinkName, item.sweetness, item.ice, sz);
         let entry = state.entries.find(e => e.key === key);
         if (!entry) {
           entry = {
             key,
             categoryId: item.categoryId,
             name: item.drinkName,
+            size: sz,
             sweetness: item.sweetness,
             ice: item.ice,
             count: 0
@@ -1425,8 +1575,15 @@
       });
     });
 
-    // Bind drink name & sweetness/ice triggers
+    // Bind drink name, size toggle & sweetness/ice triggers
     elCurrentDrinkName.addEventListener('click', () => openDrinkPicker(state.selectedCategoryId));
+    document.getElementById('btnToggleSize').addEventListener('click', () => {
+      commitPendingBeforeSwitch();
+      state.selectedSize = state.selectedSize === 'L' ? 'XL' : 'L';
+      saveData();
+      renderUI();
+      showToast(`已切換為 ${state.selectedSize}（$${getDrinkPrice(state.selectedDrinkName, state.selectedSize)} / 杯）`);
+    });
     document.getElementById('btnOpenSweetIce').addEventListener('click', openSweetIceModal);
     document.getElementById('btnCloseDrinkPicker').addEventListener('click', () => drinkPickerModal.classList.add('hidden'));
     document.getElementById('btnCloseSweetIce').addEventListener('click', () => sweetIceModal.classList.add('hidden'));
@@ -1736,16 +1893,20 @@
         itemsView.innerHTML = '<div class="text-center text-neutral-500 text-sm py-8">目前尚無飲料數量，請先選擇品項並計算</div>';
       } else {
         activeEntries.forEach(item => {
+          const sz = item.size || 'L';
+          const unitPrice = getDrinkPrice(item.name, sz);
+          const subtotal = unitPrice * item.count;
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between bg-[#1a1a1a] rounded-2xl px-4 py-3 border border-neutral-800';
           row.innerHTML = `
             <div class="min-w-0 pr-2">
-              <div class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</div>
-              <div class="text-xs text-amber-200/80">${escapeHtml(item.sweetness)} / ${escapeHtml(item.ice)}</div>
+              <div class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)} <span class="text-xs text-[#0d9e81]">(${sz})</span></div>
+              <div class="text-xs text-amber-200/80">${escapeHtml(item.sweetness)} / ${escapeHtml(item.ice)} · $${unitPrice}/杯</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-bold text-amber-300 mr-1">$${subtotal}</span>
               <button data-dec="${escapeHtml(item.key)}" class="w-8 h-8 rounded-full bg-[#262626] hover:bg-[#333333] text-white text-lg flex items-center justify-center">−</button>
-              <span class="w-8 text-center text-sm font-bold text-[#0d9e81]">${item.count}</span>
+              <span class="w-7 text-center text-sm font-bold text-[#0d9e81]">${item.count}</span>
               <button data-inc="${escapeHtml(item.key)}" class="w-8 h-8 rounded-full bg-[#262626] hover:bg-[#333333] text-white text-lg flex items-center justify-center">+</button>
             </div>
           `;
@@ -1849,11 +2010,19 @@
     function buildSummaryText() {
       const now = new Date();
       const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${now.toTimeString().slice(0, 5)}`;
+      const activeCustomer = getSelectedCustomer();
+      const customerHeader = activeCustomer
+        ? `客戶：${activeCustomer.company}${activeCustomer.phone ? ` (${activeCustomer.phone})` : ''}\n`
+        : '';
       const nonZero = state.entries.filter(i => i.count > 0);
       const lines = nonZero.length > 0
-        ? nonZero.map(i => `• ${i.name} (${i.sweetness}/${i.ice}) x ${i.count}`)
+        ? nonZero.map(i => {
+            const sz = i.size || 'L';
+            const unit = getDrinkPrice(i.name, sz);
+            return `• ${i.name} [${sz}] (${i.sweetness}/${i.ice}) x ${i.count} = $${unit * i.count}`;
+          })
         : ['（目前尚無品項）'];
-      return `【飲料數量統計】${dateStr}\n${lines.join('\n')}\n────────────\n總計：${getTotalCups()} 杯`;
+      return `【飲料數量統計】${dateStr}\n${customerHeader}${lines.join('\n')}\n────────────\n總計：${getTotalCups()} 杯 / $${getTotalAmount()}`;
     }
 
     function encodeSyncPayload() {
@@ -1919,7 +2088,7 @@
 
     function openTransferModal() {
       document.getElementById('exportSummaryText').textContent = buildSummaryText();
-      document.getElementById('transferTotalBadge').textContent = `總計 ${getTotalCups()} 杯`;
+      document.getElementById('transferTotalBadge').textContent = `總計 ${getTotalCups()} 杯 / $${getTotalAmount()}`;
       document.getElementById('syncCodeOutput').value = '';
       transferModal.classList.remove('hidden');
     }
